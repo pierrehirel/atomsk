@@ -9,7 +9,7 @@ MODULE strings
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 12 Nov. 2026                                     *
+!* Last modification: P. Hirel - 02 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -428,6 +428,17 @@ status = 0
 number = 0.d0
 numbersign = 1.d0
 !
+!Remove quotes if any
+DO WHILE( SCAN(text,"'")>0 )
+  posop = SCAN(text,"'")
+  text(posop:posop) = " "
+ENDDO
+DO WHILE( SCAN(text,'"')>0 )
+  posop = SCAN(text,'"')
+  text(posop:posop) = " "
+ENDDO
+
+!
 IF( INDEX(text,"-INF")>0 .OR. INDEX(text,"-inf")>0 ) THEN
   number = -1.d0*HUGE(1.d0)
   !
@@ -445,7 +456,6 @@ ELSEIF( text=='-BOX' .OR. text=='-box' ) THEN
 ELSEIF( INDEX(text,'BOX')>0 .OR. INDEX(text,'box')>0) THEN
   !There is an operation, e.g. '0.6*BOX' or 'BOX/2'
   !We have to convert that to a number
-  !TODO: replace "BOX" by a number and call a parser (see GNU libmatheval)
   !
   !Check if the text starts with a sign (+ or -)
   !If so, remove it
@@ -472,7 +482,7 @@ ELSEIF( INDEX(text,'BOX')>0 .OR. INDEX(text,'box')>0) THEN
   ELSE
     !operator was not after "box" => search before "box"
     op = text(posbox-1:posbox-1)
-    posop = SCAN(op,'*+-:/')
+    posop = SCAN(op,'*+-:/',BACK=.TRUE.)
     IF(posop>0) THEN
       !Save position of operator in text
       posop = posbox-1

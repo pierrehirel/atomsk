@@ -18,7 +18,7 @@ MODULE modes
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 19 Nov. 2026                                     *
+!* Last modification: P. Hirel - 02 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -112,13 +112,14 @@ CHARACTER(LEN=128),DIMENSION(:),ALLOCATABLE:: options_array !options and their p
 CHARACTER(LEN=128),DIMENSION(:),ALLOCATABLE:: mode_param  !parameters for some special modes
 CHARACTER(LEN=128),DIMENSION(:),ALLOCATABLE:: AUXNAMES !names of auxiliary properties
 CHARACTER(LEN=128),DIMENSION(:,:),ALLOCATABLE:: AUXNAMESs !names of auxiliary properties (seeds for polycrystal)
-INTEGER,DIMENSION(:),ALLOCATABLE:: NPs, idseed !for seeds (in polycrystals)
+LOGICAL:: merge_embed  !in mode "--merge", embed each system into previous ones?
 LOGICAL,DIMENSION(:),ALLOCATABLE:: SELECT  !mask for atom list
 INTEGER:: i, ioptions, j, k, m
 INTEGER:: idmatrix !index of matrix seed (mode polycrystal)
 INTEGER:: Nimages   !number of images (mode --interpolate)
 INTEGER:: status, strlength
 INTEGER,DIMENSION(2):: NT_mn
+INTEGER,DIMENSION(:),ALLOCATABLE:: NPs, idseed !for seeds (in polycrystals)
 REAL(dp):: clearance   !clear atoms that close to the GB (mode polycrystal)
 REAL(dp):: NNN, rdf_maxR, rdf_dr, smass
 REAL(dp):: u, v, w
@@ -138,6 +139,7 @@ REAL(dp),DIMENSION(:,:,:),ALLOCATABLE:: Hs, Ps, Ss, AUXs !for seeds (in polycrys
 inputfile=''
 outputfile=''
 axis = ''
+merge_embed = .FALSE.
 idmatrix = 0
 NT_mn(:) = 0
 file1 = pfiles(1)
@@ -322,6 +324,8 @@ CASE('merge')
     IF( StrDnCase(temp(1:5))=="stack" ) THEN
       temp = TRIM(ADJUSTL(temp(6:)))
       axis = StrDnCase(temp)
+    ELSEIF( StrDnCase(temp(1:5))=="embed" ) THEN
+      merge_embed = .TRUE.
     ELSEIF( StrDnCase(temp)=="x" .OR. StrDnCase(temp)=="y" .OR. StrDnCase(temp)=="z" ) THEN
       !User directly gave direction without keyword: assume it is the stacking direction
       axis = StrDnCase(temp)
@@ -357,7 +361,7 @@ CASE('merge')
   CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
   !
   !Merge all files (axis=merge_stack; test=merge_match)
-  CALL MERGE_XYZ(merge_files(:),axis,test(1:3),options_array,outputfile,outfileformats)
+  CALL MERGE_XYZ(merge_files(:),axis,test(1:3),merge_embed,options_array,outputfile,outfileformats)
 !
 !
 !

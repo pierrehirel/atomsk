@@ -10,7 +10,7 @@ MODULE messages_DE
 !*     Gemeinschaftslabor fuer Elektronenmikroskopie                              *
 !*     RWTH Aachen (GERMANY)                                                      *
 !*     ju.barthel@fz-juelich.de                                                   *
-!* Last modification: P. Hirel - 10 Nov. 2026                                     *
+!* Last modification: P. Hirel - 07 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -337,7 +337,7 @@ ENDIF
 !
 IF(helpsection=="options" .OR. helpsection=="-orient") THEN
   WRITE(*,*) "..> Aendere die kristallographische Orientierung des Systems:"
-  WRITE(*,*) "          -orient <Hx> <Hy> <Hz> <H'x> <H'y> <H'z>"
+  WRITE(*,*) "          -orient <hkl>x <hkl>y <hkl>z"
 ENDIF
 !
 IF(helpsection=="options" .OR. helpsection=="-prop") THEN
@@ -1351,14 +1351,16 @@ CASE(2070)
   ENDIF
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2071)
-  msg = ">>> Drehen des Systems, um die Kristallorientierung zu ändern..."
+  !strings(1) = [hkl] along X
+  !strings(2) = [hkl] along Y
+  !strings(3) = [hkl] along Z
+  msg = ">>> Änderung der Kristallorientierung zu "//TRIM(ADJUSTL(strings(1)))// &
+      & " "//TRIM(ADJUSTL(strings(2)))//" "//TRIM(ADJUSTL(strings(3)))//"..."
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2072)
-  msg = "..> System erfolgreich gedreht."
-  IF( LEN_TRIM(strings(1))>0 ) THEN
-    msg = TRIM(ADJUSTL(msg))//" Neuausrichtung:"// &
-      & TRIM(ADJUSTL(strings(1)))//" "//TRIM(ADJUSTL(strings(2)))//" "//TRIM(ADJUSTL(strings(3)))
-  ENDIF
+  !reals(1) = new number of atoms
+  WRITE(temp,*) NINT(reals(1))
+  msg = "..> Das System wurde erfolgreich ausgerichtet ("//TRIM(ADJUSTL(temp))//" Atome)."
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2073)
   !strings(1) = file containing properties
@@ -3010,6 +3012,8 @@ CASE(4023)
     msg = "volume                     Aktuelles Zellvolumen anzeigen"
     CALL DISPLAY_MSG(verbosity,msg,logfile)
     msg = "reciprocal                 Reziproke Vektoren der aktuellen Zelle anzeigen"
+    CALL DISPLAY_MSG(verbosity,msg,logfile)
+    msg = "lengthhkl [hkl]            Berechne die Länge eines Kristallvektors"
     CALL DISPLAY_MSG(verbosity,msg,logfile)
     msg = "anglehkl [hkl] [hkl]       Berechnen Sie den Winkel zwischen zwei Kristallrichtungen"
     CALL DISPLAY_MSG(verbosity,msg,logfile)

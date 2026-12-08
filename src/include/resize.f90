@@ -9,7 +9,7 @@ MODULE resize
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 27 Oct. 2025                                     *
+!* Last modification: P. Hirel - 02 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -76,7 +76,8 @@ IF( .NOT.ALLOCATED(Array) ) THEN
   !
 ELSE
   !Array is already allocated => resize it (only if new sizes are different from previous ones)
-  IF( L1>0 .AND. L1.NE.SIZE(Array,1) ) THEN
+  IF( L1==SIZE(Array,1) ) RETURN
+  IF( L1>0 ) THEN
     !
     ALLOCATE( temp_array(L1) , STAT=i )
     IF( i>0 ) THEN
@@ -106,7 +107,7 @@ ELSE
     DEALLOCATE(temp_array)
     !
   ELSE
-    !i.e. if L1<=0 or L2<=0 => problem
+    !i.e. if L1<=0 => problem
     IF(PRESENT(status)) status = 1
   ENDIF
   !
@@ -148,7 +149,8 @@ IF( .NOT.ALLOCATED(Array) ) THEN
   !
 ELSE
   !Array is already allocated => resize it (only if new sizes are different from previous ones)
-  IF( L1>0 .AND. L2>0 .AND. (L1.NE.SIZE(Array,1) .OR. L2.NE.SIZE(Array,2)) ) THEN
+  IF( L1==SIZE(Array,1) .AND. L2==SIZE(Array,2) ) RETURN
+  IF( L1>0 .AND. L2>0 ) THEN
     !
     ALLOCATE( temp_array(L1,L2) , STAT=i )
     IF( i>0 ) THEN
@@ -222,7 +224,8 @@ IF( .NOT.ALLOCATED(Array) ) THEN
   !
 ELSE
   !Array is already allocated => resize it (only if new sizes are different from previous ones)
-  IF( L1>0 .AND. L2>0 .AND. L3>0 .AND. (L1.NE.SIZE(Array,1) .OR. L2.NE.SIZE(Array,2) .OR. L3.NE.SIZE(Array,3)) ) THEN
+  IF( L1==SIZE(Array,1) .AND. L2==SIZE(Array,2) .AND. L3==SIZE(Array,3) ) RETURN
+  IF( L1>0 .AND. L2>0 .AND. L3>0 ) THEN
     !
     ALLOCATE( temp_array(L1,L2,L3) , STAT=i )
     IF( i>0 ) THEN
@@ -298,7 +301,8 @@ IF( .NOT.ALLOCATED(Array) ) THEN
   !
 ELSE
   !Array is already allocated => resize it
-  IF( L1>0 .AND. L2>0 .AND. (L1.NE.SIZE(Array,1) .OR. L2.NE.SIZE(Array,2)) ) THEN
+  IF( L1==SIZE(Array,1) .AND. L2==SIZE(Array,2) ) RETURN
+  IF( L1>0 .AND. L2>0 ) THEN
     !
     ALLOCATE( temp_array(L1,L2) , STAT=i )
     IF( i>0 ) THEN
@@ -365,7 +369,8 @@ IF( .NOT.ALLOCATED(Array) ) THEN
   !
 ELSE
   !Array is already allocated => resize it
-  IF( L1>0 .AND. L1.NE.SIZE(Array) ) THEN
+  IF( L1==SIZE(Array) ) RETURN
+  IF( L1>0 ) THEN
     !
     ALLOCATE( temp_array(L1),STAT=i )
     IF( i>0 ) THEN
@@ -395,7 +400,7 @@ ELSE
     DEALLOCATE(temp_array)
     !
   ELSE
-    !i.e. if L1<=0 or L2<=0 => problem
+    !i.e. if L1<=0 => problem
     IF(PRESENT(status)) status = 1
   ENDIF
   !
@@ -430,7 +435,8 @@ IF( .NOT.ALLOCATED(Array) ) THEN
   !
 ELSE
   !Array is already allocated => resize it
-  IF( L1>0 .AND. L1.NE.SIZE(Array) ) THEN
+  IF( L1==SIZE(Array) ) RETURN
+  IF( L1>0 ) THEN
     !
     ALLOCATE( temp_array(L1),STAT=i )
     IF( i>0 ) THEN

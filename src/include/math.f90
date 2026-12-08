@@ -10,7 +10,7 @@ MODULE math
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 17 Sept. 2026                                    *
+!* Last modification: P. Hirel - 08 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -508,6 +508,42 @@ ENDIF
 !
 !
 END FUNCTION VEC2ROTMAT
+!
+!
+!********************************************************
+!  BASIS2ROTMAT
+!  This function provides the rotation matrix
+!  for a change of basis from Hstart to Hend.
+!********************************************************
+FUNCTION BASIS2ROTMAT(Hstart,Hend) RESULT(rot_matrix)
+!
+IMPLICIT NONE
+INTEGER:: i
+REAL(dp),DIMENSION(3,3),INTENT(IN):: Hstart, Hend
+REAL(dp),DIMENSION(3,3):: rot_matrix
+REAL(dp),DIMENSION(3,3):: G, M1, M2
+!
+G(:,:) = 0.d0
+M1(:,:) = 0.d0
+M2(:,:) = 0.d0
+rot_matrix(:,:) = Id_Matrix(:,:)
+!
+!Normalize initial basis
+DO i=1,3
+  M1(i,:) = Hstart(i,:) / VECLENGTH(Hstart(i,:))
+ENDDO
+!Invert initial normalized basis
+CALL INVMAT(M1,G)
+!
+!Normalize final basis
+DO i=1,3
+  M2(i,:) = Hend(i,:) / VECLENGTH(Hend(i,:))
+ENDDO
+!
+rot_matrix(:,:) = MATMUL(G,M2)
+!
+!
+END FUNCTION BASIS2ROTMAT
 !
 !
 !********************************************************

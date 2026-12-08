@@ -13,24 +13,28 @@
 
 <h2>Option: orient</h2>
 
-<h4>Syntax</h4>
+<p><code>-orient [&#60;<em>hkl</em><sub>X</sub>&#62;] [&#60;<em>hkl</em><sub>Y</sub>&#62;] [&#60;<em>hkl</em><sub>Z</sub>&#62;]</code></p>
 
-<p><code>-orient [&#60;<em>hkl</em><sub>X</sub>&#62;] [&#60;<em>hkl</em><sub>Y</sub>&#62;] [&#60;<em>hkl</em><sub>Z</sub>&#62;] [&#60;<em>hkl</em>'<sub>X</sub>&#62;] [&#60;<em>hkl</em>'<sub>Y</sub>&#62;] [&#60;<em>hkl</em>'<sub>Z</sub>&#62;]</code></p>
-
-<p><code>-orient [&#60;<em>hkil</em><sub>X</sub>&#62;] [&#60;<em>hkil</em><sub>Y</sub>&#62;] [&#60;<em>hkil</em><sub>Z</sub>&#62;] [&#60;<em>hkil</em>'<sub>X</sub>&#62;] [&#60;<em>hkil</em>'<sub>Y</sub>&#62;] [&#60;<em>hkil</em>'<sub>Z</sub>&#62;]</code></p>
+<p><code>-orient [&#60;<em>hkil</em><sub>X</sub>&#62;] [&#60;<em>hkil</em><sub>Y</sub>&#62;] [&#60;<em>hkil</em><sub>Z</sub>&#62;]</code></p>
 
 
 <h4>Description</h4>
 
-<p>This option rotates the system from a given crystallographic orientation into another one.</p>
+<p>This option changes the crystallographic orientation of the system.</p>
 
-<p>The vectors for each crystallographic orientation must be given as Miller indices (see <a href="./options.html">how to specify Miller indices</a>). Notations using three-index vectors [<em>hkl</em>] (assuming a cubic lattice), or 4-index vectors [<em>hkil</em>] (hexagonal lattices) are supported by this option.</p>
+<p>Considering an initial cell defined by vectors <strong><em>H<sub>1</sub></em></strong>, <strong><em>H<sub>2</sub></em></strong>, <strong><em>H<sub>3</sub></em></strong>, this option constructs a new cell of vectors:</p>
 
-<p>Note that the final crystallographic directions must form the same angles as the original ones.</p>
+<p><strong><em>H'<sub>1</sub></em></strong> = <em>h<sub>x</sub></em>&middot;<strong><em>H<sub>1x</sub></em></strong> + <em>k<sub>x</sub></em>&middot;<strong><em>H<sub>2x</sub></em></strong> + <em>l<sub>x</sub></em>&middot;<strong><em>H<sub>3x</sub></em></strong> <br/>
 
-<p>This option affects some properties of the system (e.g. the elastic tensor) if they were read with the <a href="./option_properties.html">option <code>-properties</code></a> before the present option.</p>
+<strong><em>H'<sub>2</sub></em></strong> = <em>h<sub>y</sub></em>&middot;<strong><em>H<sub>1y</sub></em></strong> + <em>k<sub>y</sub></em>&middot;<strong><em>H<sub>2y</sub></em></strong> + <em>l<sub>y</sub></em>&middot;<strong><em>H<sub>3y</sub></em></strong> <br/>
 
-<p>Note that this option does not change the cell size nor the number of atoms, it just performs a rigid rotation of the system as a whole (cell and atoms). If you wish to create a unit cell with a given crystal orientation, you may use the <a href="./mode_create.html">mode <code>--create</code></a>. To find a suitable orthogonal box that is equivalent to the rotated system, you may use the <a href="./option_orthocell.html">option <code>-orthogonal-cell</code></a>.</p>
+<strong><em>H'<sub>3</sub></em></strong> = <em>h<sub>z</sub></em>&middot;<strong><em>H<sub>1z</sub></em></strong> + <em>k<sub>z</sub></em>&middot;<strong><em>H<sub>2z</sub></em></strong> + <em>l<sub>z</sub></em>&middot;<strong><em>H<sub>3z</sub></em></strong> </p>
+
+<p>The vectors for each crystal direction must be provided using Miller notation (see <a href="./options.html">how to specify indices</a>). Both Miller [<em>hkl</em>] and Bravais-Miller [<em>hkil</em>] (for hexagonal lattices) are supported by this option, but they must not be mixed. It is not mandatory to provide three directions that are normal to each other, as a result, the final cell is not necessarily orthogonal.</p>
+
+<p>The new cell is then filled with atoms, complying with the periodicity of the original lattice. If auxiliary properties are defined, then they are copied towards the new atoms. If force vectors or velocity vectors are defined, then they are also rotated. This option will also affect some properties of the system, such as those defined by <a href="./option_properties.html">option <code>-properties</code></a>, for example the stiffness tensor will also be rotated by this option.</p>
+
+<p>Note that this option is not aware of any symmetry of the crystal lattice, so it is not guarantied that the final box is the smallest possible. To attempt to reduce the periodicity of the cell, you may try <a href="./option_reducecell.html">option <code>-reduce-cell</code></a>.</p>
 
 
 

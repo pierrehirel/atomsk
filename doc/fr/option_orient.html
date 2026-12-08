@@ -15,22 +15,28 @@
 
 <h4>Syntaxe</h4>
 
-<p><code>-orient [&#60;<em>hkl</em><sub>X</sub>&#62;] [&#60;<em>hkl</em><sub>Y</sub>&#62;] [&#60;<em>hkl</em><sub>Z</sub>&#62;] [&#60;<em>hkl</em>'<sub>X</sub>&#62;] [&#60;<em>hkl</em>'<sub>Y</sub>&#62;] [&#60;<em>hkl</em>'<sub>Z</sub>&#62;]</code></p>
+<p><code>-orient [&#60;<em>hkl</em><sub>X</sub>&#62;] [&#60;<em>hkl</em><sub>Y</sub>&#62;] [&#60;<em>hkl</em><sub>Z</sub>&#62;]</code></p>
 
-<p><code>-orient [&#60;<em>hkil</em><sub>X</sub>&#62;] [&#60;<em>hkil</em><sub>Y</sub>&#62;] [&#60;<em>hkil</em><sub>Z</sub>&#62;] [&#60;<em>hkil</em>'<sub>X</sub>&#62;] [&#60;<em>hkil</em>'<sub>Y</sub>&#62;] [&#60;<em>hkil</em>'<sub>Z</sub>&#62;]</code></p>
+<p><code>-orient [&#60;<em>hkil</em><sub>X</sub>&#62;] [&#60;<em>hkil</em><sub>Y</sub>&#62;] [&#60;<em>hkil</em><sub>Z</sub>&#62;]</code></p>
 
 
 <h4>Description</h4>
 
-<p>Cette option effectue une rotation du système, depuis une orientation cristallographique donnée vers une autre.</p>
+<p>Cette option change l'orientation cristallographique du système.</p>
 
-<p>Les vecteurs pour chaque orientation cristallographique doivent être donnés sous forme d'indices de Miller (voir <a href="./options.html">comment spécifier les indices de Miller</a>). Les notations de type [<em>hkl</em>] (en supposant un réseau cubique), ainsi que [<em>hkil</em>] (mailles hexagonales), sont supportées par cette option.</p>
+<p>Considérant une boîte initiale définie par les vecteurs <strong><em>H<sub>1</sub></em></strong>, <strong><em>H<sub>2</sub></em></strong>, <strong><em>H<sub>3</sub></em></strong>, cette option construit une nouvelle boîte de vecteurs&nbsp;:</p>
 
-<p>Notez que les directions cristallographiques d'arrivée doivent former des angles égaux à celles de départ.</p>
+<p><strong><em>H'<sub>1</sub></em></strong> = <em>h<sub>x</sub></em>&middot;<strong><em>H<sub>1x</sub></em></strong> + <em>k<sub>x</sub></em>&middot;<strong><em>H<sub>2x</sub></em></strong> + <em>l<sub>x</sub></em>&middot;<strong><em>H<sub>3x</sub></em></strong> <br/>
 
-<p>Cette option affectera certaines propriétés du système (par ex. le tenseur élastique) si elles ont précédemment été définies par l'<a href="./option_properties.html">option <code>-properties</code></a>.</p>
+<strong><em>H'<sub>2</sub></em></strong> = <em>h<sub>y</sub></em>&middot;<strong><em>H<sub>1y</sub></em></strong> + <em>k<sub>y</sub></em>&middot;<strong><em>H<sub>2y</sub></em></strong> + <em>l<sub>y</sub></em>&middot;<strong><em>H<sub>3y</sub></em></strong> <br/>
 
-<p>Notez que cette option ne modifie pas la taille de boîte ni le nombre d'atomes, elle n'effectue qu'une rotation rigide de l'ensemble du système (boîte et atomes). Si vous souhaitez créer une cellule élémentaire avec une certaine orientation cristallographique, il est possible d'utiliser le <a href="./mode_create.html">mode <code>--create</code></a>. Pour trouver une boîte orthogonale équivalente au système tourné, vous pouvez utiliser l'<a href="./option_orthocell.html">option <code>-orthogonal-cell</code></a>.</p>
+<strong><em>H'<sub>3</sub></em></strong> = <em>h<sub>z</sub></em>&middot;<strong><em>H<sub>1z</sub></em></strong> + <em>k<sub>z</sub></em>&middot;<strong><em>H<sub>2z</sub></em></strong> + <em>l<sub>z</sub></em>&middot;<strong><em>H<sub>3z</sub></em></strong> </p>
+
+<p>Les vecteurs pour chaque orientation cristallographique doivent être donnés sous forme d'indices de Miller (voir <a href="./options.html">comment spécifier les indices de Miller</a>). Les notations de Miller [<em>hkl</em>] ainsi que Bravais-Miller [<em>hkil</em>] (mailles hexagonales), sont supportées par cette option, mais ne doivent pas être mélangées. Il n'est pas obligatoire de fournir trois directions normales entre elles, en conséquence, la boîte finale ne sera pas nécessairement orthogonale.</p>
+
+<p>La nouvelle boîte est ensuite remplie avec les atomes, en respectant la périodicité du système initial. Si des propriétés auxiliaires sont définies, alors elles sont copiées à l'identique vers les nouveaux atomes. Si des vecteurs force ou vitesse sont définis, alors ils sont aussi tournés. Cette option affectera aussi certaines propriétés du système si elles ont précédemment été définies par l'<a href="./option_properties.html">option <code>-properties</code></a>, par exemple le tenseur élastique sera aussi tourné par cette option.</p>
+
+<p>Notez que cette option n'a pas connaissance des symétries de la maille cristalline, aussi il n'est pas garanti que la boîte finale soit la plus petite possible. Pour tenter de réduire la périodicité de la boîte, vous pouvez utiliser l'<a href="./option_reducecell.html">option <code>-reduce-cell</code></a>.</p>
 
 
 
@@ -43,10 +49,10 @@
 <h4>Exemples</h4>
 
 <ul>
-<li><code class="command">atomsk initial.cfg -orient [110] [1-10] [001] [100] [010] [001] final.xsf</code>
+<li><code class="command">atomsk initial.cfg -orient [110] [1-10] [001] final.cfg</code>
 <p>Le système initial (<code>initial.cfg</code>) possède l'orientation X=[110], Y=[1<span class="over">1</span>0], Z=[001]. Il sera pivoté de sorte à avoir l'orientation X=[100], Y=[010], Z=[001]. Le résultat final sera écrit dans <code>final.xsf</code>.</p></li>
 
-<li><code class="command">atomsk initial.cfg -orient 001 [1_-1_0] 110 2_1_1 [0_-1_1] [1_-1_-1] final.xsf</code>
+<li><code class="command">atomsk initial.cfg -orient [11-20] [0_-1_1] [1_-1_-1] final.xsf</code>
 <p>Le système <code>initial.cfg</code>, ayant l'orientation [001] [1<span class="over">1</span>0] [110], sera pivoté de sorte à être orienté X=[211], Y=[0<span class="over">1</span>1], et Z=[1<span class="over">1</span><span class="over">1</span>]. Notez que les deux notations (avec et sans tiret bas ou crochets) peuvent être employées dans la même ligne de commandes.</p></li>
 
 </ul>

@@ -9,7 +9,7 @@ MODULE read_cla
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 19 Nov. 2026                                     *
+!* Last modification: P. Hirel - 07 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -347,7 +347,11 @@ DO WHILE(i<SIZE(cla))
     DO WHILE(m<=0)
       READ(cla(i),*,ERR=130,END=130) temp
       temp = TRIM(ADJUSTL(temp))
-      IF( StrDnCase(temp)=="stack" ) THEN
+      IF( StrDnCase(temp)=="embed" ) THEN
+        j = j+1
+        mode_param(j) = TRIM(ADJUSTL(temp))  !"embed"
+        i=i+1
+      ELSEIF( StrDnCase(temp)=="stack" ) THEN
         j = j+1
         mode_param(j) = TRIM(ADJUSTL(temp))  !"stack"
         !Read direction of stacking
@@ -475,21 +479,21 @@ DO WHILE(i<SIZE(cla))
       !Read coordinate x of atom to add
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       !Read coordinate y of atom to add
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       !Read coordinate z of atom to add
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
@@ -503,21 +507,21 @@ DO WHILE(i<SIZE(cla))
       !Read coordinate x of atom to add
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       !Read coordinate y of atom to add
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       !Read coordinate z of atom to add
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
@@ -580,21 +584,21 @@ DO WHILE(i<SIZE(cla))
     !Read first coordinate of crack tip (pos1)
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
       & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
     !Read second coordinate of crack tip (pos2)
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
       & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
     !Read direction along crack tip (X, Y or Z)
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
     IF( temp(1:1).NE.'x' .AND. temp(1:1).NE.'y' .AND. temp(1:1).NE.'z' .AND.  &
       & temp(1:1).NE.'X' .AND. temp(1:1).NE.'Y' .AND. temp(1:1).NE.'Z') GOTO 120
@@ -664,7 +668,7 @@ DO WHILE(i<SIZE(cla))
     !read cut distance
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-    IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+    !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
       & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
@@ -702,7 +706,7 @@ DO WHILE(i<SIZE(cla))
         READ(temp,*,END=120,ERR=120) tempreal
         WRITE(temp,'(f16.6)') tempreal/100.d0
       ELSE
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       ENDIF
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       READ(temp,*,END=120,ERR=120) tempreal
@@ -733,26 +737,26 @@ DO WHILE(i<SIZE(cla))
     !read first coordinate of disloc.
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-    IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+    !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
     IF( TRIM(temp)=='loop' ) THEN
       !Construct a dislocation loop
       !read coordinates (x,y,z) of dislocation loop
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -765,7 +769,7 @@ DO WHILE(i<SIZE(cla))
       !Read dislocation loop radius
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       READ(temp,*,END=120,ERR=120) tempreal
       options_array(ioptions) = TRIM(options_array(ioptions))//" "//TRIM(temp)
       !Read the Burgers vector
@@ -813,7 +817,7 @@ DO WHILE(i<SIZE(cla))
       !read second coordinate of disloc.
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -847,7 +851,7 @@ DO WHILE(i<SIZE(cla))
       !read the Burgers vector
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       READ(temp,*,END=120,ERR=120) tempreal
       IF(temp2=="mixed") THEN
         !three components are given: the first one was b(1)
@@ -855,13 +859,13 @@ DO WHILE(i<SIZE(cla))
         !Read b(2)
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         READ(temp,*,END=120,ERR=120) tempreal
         options_array(ioptions) = TRIM(options_array(ioptions))//" "//TRIM(temp)
         !Read b(3)
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         READ(temp,*,END=120,ERR=120) tempreal
         options_array(ioptions) = TRIM(options_array(ioptions))//" "//TRIM(temp)
       ELSE
@@ -872,7 +876,7 @@ DO WHILE(i<SIZE(cla))
       IF( m==1 ) THEN
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         READ(temp,*,END=120,ERR=120) tempreal
       ENDIF
@@ -950,7 +954,7 @@ DO WHILE(i<SIZE(cla))
       !read distance to plane
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp
-      IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+      !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
       IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
         & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -977,7 +981,7 @@ DO WHILE(i<SIZE(cla))
     !read distance between mirror plane and origin
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-    IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+    !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
     IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
       & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -990,37 +994,19 @@ DO WHILE(i<SIZE(cla))
   CASE("-orient")
     ioptions = ioptions+1
     options_array(ioptions) = TRIM(clarg)
-    !read the 1st vector of ancient base
+    !read the 1st vector
     i=i+1
     IF(i>SIZE(cla)) GOTO 120
     READ(cla(i),'(a128)',END=400,ERR=400) temp
     IF( temp(1:1)=='-' .OR. SCAN(temp,'0123456789')==0 ) GOTO 120
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
-    !read the 2nd vector of ancient base
+    !read the 2nd vector
     i=i+1
     IF(i>SIZE(cla)) GOTO 120
     READ(cla(i),'(a128)',END=400,ERR=400) temp
     IF( temp(1:1)=='-' .OR. SCAN(temp,'0123456789')==0 ) GOTO 120
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
-    !read the 3rd vector of ancient base
-    i=i+1
-    IF(i>SIZE(cla)) GOTO 120
-    READ(cla(i),'(a128)',END=400,ERR=400) temp
-    IF( temp(1:1)=='-' .OR. SCAN(temp,'0123456789')==0 ) GOTO 120
-    options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
-    !read the 1st vector of new base
-    i=i+1
-    IF(i>SIZE(cla)) GOTO 120
-    READ(cla(i),'(a128)',END=400,ERR=400) temp
-    IF( temp(1:1)=='-' .OR. SCAN(temp,'0123456789')==0 ) GOTO 120
-    options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
-    !read the 2nd vector of new base
-    i=i+1
-    IF(i>SIZE(cla)) GOTO 120
-    READ(cla(i),'(a128)',END=400,ERR=400) temp
-    IF( temp(1:1)=='-' .OR. SCAN(temp,'0123456789')==0 ) GOTO 120
-    options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
-    !read the 3rd vector of new base
+    !read the 3rd vector
     i=i+1
     IF(i>SIZE(cla)) GOTO 120
     READ(cla(i),'(a128)',END=400,ERR=400) temp
@@ -1157,15 +1143,43 @@ DO WHILE(i<SIZE(cla))
       options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)//' '//TRIM(temp2)
     ELSEIF( (SCAN(temp,'[')>0 .OR. SCAN(temp,']')>0 .OR. SCAN(temp,'_')>0) .AND. SCAN(temp,'.')==0 ) THEN
       !It should be a Miller vector
-      !Read the rotation angle
+      !Read the next argument
       i=i+1
       READ(cla(i),'(a)',END=400,ERR=400) temp2
-      !Verify that it is a real number
-      j=SCAN(temp2,'°')
-      IF(j>0) temp2=temp2(:j-1)
-      READ(temp2,*,END=120,ERR=120) tempreal
-      !Save it into options_array
-      options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)//' '//TRIM(temp2)
+      !Verify if it is also a Miller vector
+      IF( (SCAN(temp2,'[')>0 .OR. SCAN(temp2,']')>0 .OR. SCAN(temp2,'_')>0) &
+        & .AND. SCAN(temp2,'.')==0 .AND. SCAN(temp2,'°')==0 ) THEN
+        !It is a vector: read all 6 Miller vectors and store them
+        !Store first and second vectors
+        options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)//' '//TRIM(temp2)
+        !Read third vector
+        i=i+1
+        READ(cla(i),'(a)',END=400,ERR=400) temp
+        IF( SCAN(temp,'[')==0 .AND. SCAN(temp,']')==0 .AND. SCAN(temp,'0123456789')==0) GOTO 120
+        options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
+        !Read fourth vector
+        i=i+1
+        READ(cla(i),'(a)',END=400,ERR=400) temp
+        IF( SCAN(temp,'[')==0 .AND. SCAN(temp,']')==0 .AND. SCAN(temp,'0123456789')==0) GOTO 120
+        options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
+        !Read fifth vector
+        i=i+1
+        READ(cla(i),'(a)',END=400,ERR=400) temp
+        IF( SCAN(temp,'[')==0 .AND. SCAN(temp,']')==0 .AND. SCAN(temp,'0123456789')==0) GOTO 120
+        options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
+        !Read sixth vector
+        i=i+1
+        READ(cla(i),'(a)',END=400,ERR=400) temp
+        IF( SCAN(temp,'[')==0 .AND. SCAN(temp,']')==0 .AND. SCAN(temp,'0123456789')==0) GOTO 120
+        options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
+      ELSE
+        !temp2 was not a vector, verify that it is a real number
+        j=SCAN(temp2,'°')
+        IF(j>0) temp2=temp2(:j-1)
+        READ(temp2,*,END=120,ERR=120) tempreal
+        !Save it into options_array
+        options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)//' '//TRIM(temp2)
+      ENDIF
     ELSEIF( SCAN(StrDnCase(temp),'abcdefghijklmnopqrstuvwxyz')>0 ) THEN
       !It is probably the name of a file containing a rotation matrix
       !Save it into options_array
@@ -1257,7 +1271,7 @@ DO WHILE(i<SIZE(cla))
         !X
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1265,7 +1279,7 @@ DO WHILE(i<SIZE(cla))
         !Y
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1273,7 +1287,7 @@ DO WHILE(i<SIZE(cla))
         !Z
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1282,7 +1296,7 @@ DO WHILE(i<SIZE(cla))
         !X
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1290,7 +1304,7 @@ DO WHILE(i<SIZE(cla))
         !Y
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1298,7 +1312,7 @@ DO WHILE(i<SIZE(cla))
         !Z
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1308,7 +1322,7 @@ DO WHILE(i<SIZE(cla))
         !X
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1316,7 +1330,7 @@ DO WHILE(i<SIZE(cla))
         !Y
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1324,7 +1338,7 @@ DO WHILE(i<SIZE(cla))
         !Z
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1332,7 +1346,7 @@ DO WHILE(i<SIZE(cla))
         !read the radius of the sphere
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1350,7 +1364,7 @@ DO WHILE(i<SIZE(cla))
         !X
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1358,7 +1372,7 @@ DO WHILE(i<SIZE(cla))
         !Y
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1382,21 +1396,21 @@ DO WHILE(i<SIZE(cla))
         !X
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
         !Y
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
         !Z
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1417,21 +1431,21 @@ DO WHILE(i<SIZE(cla))
         !X
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
         !Y
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
         !Z
         i=i+1
         READ(cla(i),'(a)',END=400,ERR=400) temp
-        IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+        !IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
         options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
         IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
           & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
@@ -1613,21 +1627,21 @@ DO WHILE(i<SIZE(cla))
     !read tau1
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-    IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+    !!IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
       & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
     !read tau2
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-    IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+    !!IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
       & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)
     !read tau3
     i=i+1
     READ(cla(i),'(a)',END=400,ERR=400) temp
-    IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
+    !!IF( SCAN(temp,"*")>0 ) temp = "'"//TRIM(ADJUSTL(temp))//"'"
     IF( SCAN(temp,'0123456789')==0 .AND. INDEX(temp,'INF')==0 .AND. &
       & INDEX(temp,'box')==0 .AND. INDEX(temp,'BOX')==0) GOTO 120
     options_array(ioptions) = TRIM(options_array(ioptions))//' '//TRIM(temp)

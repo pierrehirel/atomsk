@@ -35,7 +35,7 @@ MODULE options
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 16 Nov. 2026                                     *
+!* Last modification: P. Hirel - 08 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -130,10 +130,9 @@ INTEGER:: strlength
 REAL(dp):: tempreal !temporary real number
 REAL(dp),DIMENSION(3):: vector
 REAL(dp),DIMENSION(3,3),INTENT(IN):: Huc !Base vectors of unit cell (MUST NOT be modified by options)
-REAL(dp),DIMENSION(3,3):: H   !Base vectors of the supercell
-REAL(dp),DIMENSION(3,3):: HS  !Copy of H for shells
-REAL(dp),DIMENSION(3,3):: ORIENT    !crystalographic orientation
-REAL(dp),DIMENSION(9,9):: C_tensor  !stiffness tensor
+REAL(dp),DIMENSION(3,3):: H              !Base vectors of the supercell
+REAL(dp),DIMENSION(3,3):: ORIENT         !crystallographic orientation
+REAL(dp),DIMENSION(9,9):: C_tensor       !stiffness tensor
 REAL(dp),DIMENSION(:,:),ALLOCATABLE:: P  !atomic positions
 REAL(dp),DIMENSION(:,:),ALLOCATABLE:: S  !shell positions (if any)
 REAL(dp),DIMENSION(:,:),ALLOCATABLE:: AUX, AUXdummy !auxiliary properties of atoms/shells
@@ -205,7 +204,7 @@ CHARACTER(LEN=16):: mirror_dir   !x, y, z, or crystallographic direction
 REAL(dp):: mirror_d  !distance between mirror plane and origin of coordinates
 !
 !Variables relative to Option: orient
-CHARACTER(LEN=32),DIMENSION(3):: oldvec, newvec !old and new Miller indices
+CHARACTER(LEN=32),DIMENSION(3):: orient_Miller !new Miller indices
 !
 !Variables relative to Option: properties
 CHARACTER(LEN=128):: propfile  !file containing the properties
@@ -229,7 +228,9 @@ CHARACTER(LEN=6):: rmshells_prop  !species on which shells are removed
 !
 !Variables relative to Option: rotate
 CHARACTER(LEN=4096):: rot_axis    !Cartesian x, y or z, Miller vector, or 3 real coordinates
-CHARACTER(LEN=4096):: rot_file    !Cartesian x, y or z, Miller vector, or 3 real coordinates
+CHARACTER(LEN=4096):: rot_file    !name of file containing rotation matrix
+CHARACTER(LEN=32),DIMENSION(6):: rot_Miller !strings containing Miller indices
+LOGICAL:: rot_com                 !rotate around center of mass?
 REAL(dp):: rot_angle              !in degrees
 !
 !Variables relative to Option: select
@@ -386,7 +387,6 @@ DO ioptions=1,SIZE(options_array)
   optionname = TRIM(optionname(1:j))
   optionname = TRIM(ADJUSTL(optionname))
   IF(optionname=='') EXIT
-  HS=H
   !Make sure that the dummy arrays are empty or deallocated
   IF(ALLOCATED(AUXdummy)) DEALLOCATE(AUXdummy)
   C_tensor_dummy(:,:) = 0.d0
@@ -406,9 +406,7 @@ DO ioptions=1,SIZE(options_array)
     IF( addatom_type=="at" .OR. addatom_type=="AT" .OR. addatom_type=="@" ) THEN
       !"-add-atom species at x y z"
       !Read coordinates x, y, z of atom to add
-      !Can be real numbers or fractional coordinates with the keyword "box"
-      !READ(options_array(ioptions),*,END=800,ERR=800) optionname, addatom_species, &
-      !  & addatom_type, treal(1), treal(2), treal(3)
+      !Can be real numbers or fractional coordinates with the keyword "box", fraction or percentage
       IF( SIZE(substr)<6 ) GOTO 800
       treal(1) = TRIM(substr(4))
       treal(2) = TRIM(substr(5))
@@ -432,9 +430,7 @@ DO ioptions=1,SIZE(options_array)
       !"-add-atom species relative id"
       !Read index of atom near which the new atom must be added
       !and relative coordinates x, y, z of atom to add
-      !Can be real numbers or fractional coordinates with the keyword "box"
-      !READ(options_array(ioptions),*,END=800,ERR=800) optionname, addatom_species, &
-      !  & addatom_type, j, treal(1), treal(2), treal(3)
+      !Can be real numbers or fractional coordinates with the keyword "box", fraction or percentage
       IF( SIZE(substr)<7 ) GOTO 800
       READ(substr(4),*,END=800,ERR=800) addatom_prop(1)
       treal(1) = TRIM(substr(5))
@@ -462,8 +458,6 @@ DO ioptions=1,SIZE(options_array)
       !"-add-atom species random N"
       !Read index of atom near which the new atom must be added,
       !or the number of atoms to insert randomly
-      !READ(options_array(ioptions),*,END=800,ERR=800) optionname, addatom_species, &
-      !  & addatom_type, addatom_prop(1)
       READ(substr(4),*,END=800,ERR=800) addatom_prop(1)
     ELSE
       nerr=nerr+1
@@ -489,7 +483,6 @@ DO ioptions=1,SIZE(options_array)
   !
   CASE('-cell','-box','change_cell','change_box')
     !"-cell <X|Y|Z> <add|rm|set> <d>"
-    !READ(options_array(ioptions),*,END=800,ERR=800) optionname, celldir, cellop, treal(1)
     CALL STRCUT(options_array(ioptions),' ',substr)
     IF( SIZE(substr)<4 ) GOTO 800
     celldir = TRIM(substr(2))
@@ -519,8 +512,6 @@ DO ioptions=1,SIZE(options_array)
   !
   CASE('-crack')
     !"-crack <I|II|III> <stress|strain> <Ks> <p1> <p2> <line> <normal> <mu> <nu>"
-    !READ(options_array(ioptions),*,END=800,ERR=800) optionname, crackmode, &
-    !    & cracktype, crackK, treal(1), treal(2), crackline, crackplane, mu, nu
     CALL STRCUT(options_array(ioptions),' ',substr)
     IF( SIZE(substr)<10 ) GOTO 800
     crackmode = TRIM(substr(2))
@@ -548,8 +539,6 @@ DO ioptions=1,SIZE(options_array)
     !"-cut <above|below> <d> <normal>"
     cut_dir = TRIM(ADJUSTL(options_array(ioptions)(5:)))
     IF( cut_dir(1:5)=='above' .OR. cut_dir(1:5)=='below' ) THEN
-      !READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-      !    & cut_dir, treal(1), cutdir
       CALL STRCUT(options_array(ioptions),' ',substr)
       IF( SIZE(substr)<4 ) GOTO 800
       cut_dir = TRIM(substr(2))
@@ -595,7 +584,6 @@ DO ioptions=1,SIZE(options_array)
     !"-deform <xy|xz|yz|yx|zx|zy> <def>"
     j=0
     def_poisson = 0.d0
-    !READ(options_array(ioptions),*,END=800,ERR=800) optionname, def_dir, temp
     CALL STRCUT(options_array(ioptions),' ',substr)
     IF( SIZE(substr)<3 ) GOTO 800
     def_dir = TRIM(substr(2))
@@ -681,14 +669,11 @@ DO ioptions=1,SIZE(options_array)
     nu = 0.d0
     status=0
     !Read the first two keywords
-    !READ(options_array(ioptions),*,END=800,ERR=800) optionname, treal(9), treal(10)
     CALL STRCUT(options_array(ioptions),' ',substr)
     !Depending on type, read further parameters
     IF( substr(2)=="loop" ) THEN
       disloctype = "loop"
       !Read coordinates of loop center, loop radius, components of Burgers vector, and Poisson ratio
-      !READ(options_array(ioptions),*,END=800,ERR=800) optionname, treal(9), &
-      !    & treal(1), treal(2), treal(3), dislocline, pos(4), b(1), b(2), b(3), nu
       IF( SIZE(substr)<11 ) GOTO 800
       treal(1) = TRIM(substr(3))
       treal(2) = TRIM(substr(4))
@@ -711,7 +696,6 @@ DO ioptions=1,SIZE(options_array)
       !
     ELSEIF( substr(2)=="array" .OR. substr(2)=="file" ) THEN
       !Save file name into dislocline
-      !READ(options_array(ioptions),*,END=800,ERR=800) optionname, treal(9), treal(10), nu
       IF( SIZE(substr)<4 ) GOTO 800
       dislocline = TRIM(substr(3))
       READ(substr(4),*,END=800,ERR=800) nu
@@ -721,11 +705,8 @@ DO ioptions=1,SIZE(options_array)
       treal(9) = TRIM(substr(2))
       treal(10) = TRIM(substr(3))
       disloctype = TRIM(substr(4))
-      !READ(options_array(ioptions),*,END=800,ERR=800) optionname, treal(9), treal(10), disloctype
       IF( disloctype=="mixed" ) THEN
         !Read the three components of Burgers vector
-        !READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-        !    & treal(9), treal(10), disloctype, dislocline, dislocplane, b(1), b(2), b(3)
         IF( SIZE(substr)<9 ) GOTO 800
         dislocline = TRIM(substr(5))
         dislocplane = TRIM(substr(6))
@@ -738,8 +719,6 @@ DO ioptions=1,SIZE(options_array)
         b(:) = 0.d0
         IF(disloctype=="screw") THEN
           !don't attempt to read nu
-          !READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-          !    & treal(9), treal(10), disloctype, dislocline, dislocplane, tempreal
           IF( SIZE(substr)<7 ) GOTO 800
           dislocline = TRIM(substr(5))
           dislocplane = TRIM(substr(6))
@@ -756,8 +735,6 @@ DO ioptions=1,SIZE(options_array)
         ELSEIF(disloctype(1:4)=="edge") THEN
           !(it may be edge, edge_add or edge_rm)
           !Edge character => read nu
-          !READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-          !    & treal(9), treal(10), disloctype, dislocline, dislocplane, tempreal, nu
           IF( SIZE(substr)<8 ) GOTO 800
           dislocline = TRIM(substr(5))
           dislocplane = TRIM(substr(6))
@@ -857,16 +834,10 @@ DO ioptions=1,SIZE(options_array)
   !
   CASE('-fix','-freeze')
     !"-freeze <x|y|z|xy|xz|yz|xyz> [<above|below> <d> <x|y|z>]"
-    !READ(options_array(ioptions),*,END=800,ERR=800) optionname, freeze_coord
-    !strlength = LEN_TRIM(optionname) + LEN_TRIM(freeze_coord)
-    !IF( LEN_TRIM(options_array(ioptions)) > strlength+2 ) THEN
-    !  READ(options_array(ioptions),*,END=800,ERR=800) optionname, freeze_coord, freeze_side
-    !ENDIF
     CALL STRCUT(options_array(ioptions),' ',substr)
     IF(SIZE(substr)<2) GOTO 800
     freeze_coord = TRIM(substr(2))
     IF( SIZE(substr)>=5 ) THEN
-      !READ(options_array(ioptions),*,END=800,ERR=800) optionname, freeze_coord, freeze_side, treal(1), freeze_normal
       freeze_side = TRIM(substr(3))
       treal(1) = TRIM(substr(4))
       freeze_normal = TRIM(substr(5))
@@ -910,7 +881,6 @@ DO ioptions=1,SIZE(options_array)
   !
   CASE('-mirror')
     !"-mirror <d> <normal>"
-    !READ(options_array(ioptions),*,END=800,ERR=800) optionname, treal(1), mirror_dir
     CALL STRCUT(options_array(ioptions),' ',substr)
     IF(SIZE(substr)<3) GOTO 800
     treal(1) = TRIM(substr(2))
@@ -948,9 +918,13 @@ DO ioptions=1,SIZE(options_array)
     CALL MIRROR_XYZ(P,S,AUXNAMES,AUX,mirror_dir,mirror_d,ORIENT,SELECT)
   !
   CASE('-orient')
-    READ(options_array(ioptions),*,END=800,ERR=800) optionname, oldvec(1), oldvec(2),  &
-        & oldvec(3), newvec(1), newvec(2), newvec(3)
-    CALL ORIENT_XYZ(H,P,S,oldvec,newvec,SELECT,C_tensor)
+    !"-orient <hkl>x <hkl>y <hkl>z"
+    CALL STRCUT(options_array(ioptions),' ',substr)
+    IF(SIZE(substr)<4) GOTO 800
+    orient_Miller(1) = TRIM(ADJUSTL(substr(2)))
+    orient_Miller(2) = TRIM(ADJUSTL(substr(3)))
+    orient_Miller(3) = TRIM(ADJUSTL(substr(4)))
+    CALL ORIENT_XYZ(H,P,S,AUXNAMES,AUX,ORIENT,orient_Miller,SELECT,C_tensor)
   !
   CASE('-orthogonal-cell','-orthorhombic-cell','-orthogonal-box','-orthorhombic-box','-orthocell','-orthobox')
     CALL ORTHOCELL_XYZ(H,P,S,AUX,SELECT)
@@ -997,24 +971,37 @@ DO ioptions=1,SIZE(options_array)
     CALL ROLL_XYZ(H,P,S,AUXNAMES,AUX,shift_dir,rot_angle,rot_axis,SELECT)
   !
   CASE('-rot', '-rotate')
+    !"-rotate [com] <x|y|z> <θ>"
+    !"-rotate [com] [hkl] <θ>"
+    !"-rotate [com] <Vx> <Vy> <Vz> <θ>"
+    !"-rotate [com] <filename>"
+    !"-rotate [com] [hkl]x [hkl]y [hkl]z [h'k'l']x [h'k'l']y [h'k'l']z
+    CALL STRCUT(options_array(ioptions),' ',substr)
     rot_file=""
     rot_axis=""
+    rot_Miller(:)=""
     rot_angle=0.d0
-    j=SCAN(options_array(ioptions),' ')
-    temp =  TRIM(ADJUSTL( options_array(ioptions)(j:) ))
-    IF( temp(1:3)=="com" ) THEN
-      j=INDEX(options_array(ioptions),'com') + 3
-      temp = TRIM(ADJUSTL( options_array(ioptions)(j:) ))
-      j=1
-    ELSE
-      j=0
+    k=0
+    rot_com = .FALSE.
+    IF( substr(1)=="com" ) THEN
+      rot_com = .TRUE.
+      k=1
     ENDIF
-    READ(temp,*,END=800,ERR=800) msg
-    msg = TRIM(ADJUSTL(msg))
-    INQUIRE(FILE=msg,EXIST=fileexists)
-    IF( fileexists ) THEN
-      rot_file = TRIM(ADJUSTL(msg))
+    IF( SIZE(substr)>6 ) THEN
+      !User entered initial and final crystal orientations
+      rot_Miller(1) = TRIM(ADJUSTL(substr(2+k)))
+      rot_Miller(2) = TRIM(ADJUSTL(substr(3+k)))
+      rot_Miller(3) = TRIM(ADJUSTL(substr(4+k)))
+      rot_Miller(4) = TRIM(ADJUSTL(substr(5+k)))
+      rot_Miller(5) = TRIM(ADJUSTL(substr(6+k)))
+      rot_Miller(6) = TRIM(ADJUSTL(substr(7+k)))
+    ELSEIF( SIZE(substr)<=3 ) THEN
+      !User entered a file name
+      rot_file = substr(2+k)
+      !Check that file exists (and ask another file name otherwise)
+      CALL CHECKFILE(rot_file,'read')
     ELSE
+      !User entered an axis and an angle
       IF( SCAN(msg,'xXyYzZ[]')>0 ) THEN
         READ(temp,*,END=800,ERR=800) rot_axis, rot_angle
       ELSEIF( SCAN(msg,'1234567890')>0 ) THEN
@@ -1025,7 +1012,7 @@ DO ioptions=1,SIZE(options_array)
         GOTO 800
       ENDIF
     ENDIF
-    CALL ROTATE_XYZ(H,P,S,AUXNAMES,AUX,j,rot_axis,rot_angle,rot_file,ORIENT,SELECT,C_tensor)
+    CALL ROTATE_XYZ(H,P,S,AUXNAMES,AUX,rot_com,rot_axis,rot_angle,rot_Miller,rot_file,ORIENT,SELECT,C_tensor)
   !
   CASE('-roundoff','-round-off')
     READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, tempreal
@@ -1034,7 +1021,6 @@ DO ioptions=1,SIZE(options_array)
   CASE('-select')
     CALL STRCUT(options_array(ioptions),' ',substr)
     select_multiple = TRIM(substr(2))
-    !READ(options_array(ioptions),*,END=800,ERR=800) optionname, select_multiple
     !Check if current selection must be combined with previous selection
     k=1
     IF( select_multiple=="union" .OR. select_multiple=="UNION" .OR.           &
@@ -1068,11 +1054,6 @@ DO ioptions=1,SIZE(options_array)
     !
     IF( region_side=="above" .OR. region_side=="below" ) THEN
       !"-select <above|below> <d> <dir>"
-      !IF( LEN_TRIM(select_multiple)>0 ) THEN
-      !  READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, region_side, treal(1), region_dir
-      !ELSE
-      !  READ(options_array(ioptions),*,END=800,ERR=800) optionname, region_side, treal(1), region_dir
-      !ENDIF
       treal(1) = TRIM(substr(3+k))
       region_dir = TRIM(substr(4+k))
       i=1
@@ -1114,24 +1095,10 @@ DO ioptions=1,SIZE(options_array)
       region_dir = ""
       region_1(:) = 0.d0
       region_2(:) = 0.d0
-      !IF( LEN_TRIM(select_multiple)>0 ) THEN
-      !  READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, region_side, region_geom
-      !ELSE
-      !  READ(options_array(ioptions),*,END=800,ERR=800) optionname, region_side, region_geom
-      !ENDIF
       region_geom = TRIM(substr(3+k))
       IF(region_geom=='cell') THEN
         !No other parameter
       ELSEIF(region_geom=='box' .OR. region_geom=='block') THEN
-        !IF( LEN_TRIM(select_multiple)>0 ) THEN
-          !READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp,&
-          !    & region_side, region_geom, treal(1), treal(2), treal(3), &
-          !    & treal(4), treal(5), treal(6)
-!         ELSE
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-!               & region_side, region_geom, treal(1), treal(2), treal(3), &
-!               & treal(4), treal(5), treal(6)
-!         ENDIF
         !Check if numbers contain a keyword like "BOX" or "INF"
         IF(SIZE(substr)<9+k) GOTO 800
         treal(1) = TRIM(substr(4+k))  !xmin
@@ -1155,13 +1122,6 @@ DO ioptions=1,SIZE(options_array)
           ENDIF
         ENDDO
       ELSEIF(region_geom=='sphere') THEN
-!         IF( LEN_TRIM(select_multiple)>0 ) THEN
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, &
-!               & region_side, region_geom, treal(1), treal(2), treal(3), treal(4)
-!         ELSE
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-!               & region_side, region_geom, treal(1), treal(2), treal(3), treal(4)
-!         ENDIF
         IF(SIZE(substr)<7+k) GOTO 800
         treal(1) = TRIM(substr(4+k))  !x
         treal(2) = TRIM(substr(5+k))  !y
@@ -1176,13 +1136,6 @@ DO ioptions=1,SIZE(options_array)
           ENDIF
         ENDDO
       ELSEIF(region_geom=='cylinder') THEN
-!         IF( LEN_TRIM(select_multiple)>0 ) THEN
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, &
-!               & region_side, region_geom, region_dir, treal(1), treal(2), treal(4)
-!         ELSE
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-!               & region_side, region_geom, region_dir, treal(1), treal(2), treal(4)
-!         ENDIF
         IF(SIZE(substr)<7+k) GOTO 800
         region_dir = TRIM(substr(4+k)) !axis
         treal(1) = TRIM(substr(5+k))   !x
@@ -1228,13 +1181,6 @@ DO ioptions=1,SIZE(options_array)
           GOTO 1000
         END SELECT
       ELSEIF(region_geom=='cone') THEN
-!         IF( LEN_TRIM(select_multiple)>0 ) THEN
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, region_side, &
-!               & region_geom, region_dir, treal(1), treal(2), treal(3), region_2(1)
-!         ELSE
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, region_side, &
-!               & region_geom, region_dir, treal(1), treal(2), treal(3), region_2(1)
-!         ENDIF
         IF(SIZE(substr)<8+k) GOTO 800
         region_dir = TRIM(substr(4+k)) !axis
         treal(1) = TRIM(substr(5+k))   !x
@@ -1251,13 +1197,6 @@ DO ioptions=1,SIZE(options_array)
           ENDIF
         ENDDO
       ELSEIF(region_geom=='torus' .OR. region_geom=='pyramid') THEN
-!         IF( LEN_TRIM(select_multiple)>0 ) THEN
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, region_side, &
-!               & region_geom, region_dir, treal(1), treal(2), treal(3), region_2(1), region_2(2)
-!         ELSE
-!           READ(options_array(ioptions),*,END=800,ERR=800) optionname, region_side, &
-!               & region_geom, region_dir, treal(1), treal(2), treal(3), region_2(1), region_2(2)
-!         ENDIF
         IF(SIZE(substr)<9+k) GOTO 800
         region_dir = TRIM(substr(4+k)) !axis
         treal(1) = TRIM(substr(5+k))   !x
@@ -1276,13 +1215,6 @@ DO ioptions=1,SIZE(options_array)
       ENDIF
     ELSEIF( region_side=="prop" .OR. region_side=="property" ) THEN
       !"-select prop <property> <value1[:value2]>"
-      !store property name in "region_geom"
-!       IF( LEN_TRIM(select_multiple)>0 ) THEN
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, region_side, region_geom, temp
-!       ELSE
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, region_side, region_geom, temp
-!       ENDIF
-      !store value(s) of the property into
       IF(SIZE(substr)<4+k) GOTO 800
       region_geom = TRIM(substr(3+k))
       temp = TRIM(substr(4+k))
@@ -1311,18 +1243,11 @@ DO ioptions=1,SIZE(options_array)
       ENDIF
     ELSEIF( region_side=="random" ) THEN
       !"-select random <N> <species>"
-      !store number of atoms N to region_1(1) and species to region_geom
-!       IF( LEN_TRIM(select_multiple)>0 ) THEN
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, &
-!             & region_side, treal(1), region_geom
-!       ELSE
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-!             & region_side, treal(1), region_geom
-!       ENDIF
       IF(SIZE(substr)<4+k) GOTO 800
       treal(1) = TRIM(substr(3+k))
       region_geom = TRIM(substr(4+k))
       j = INDEX(treal(1),"%")
+      k = INDEX(treal(1),"/")
       IF( j>0 ) THEN
         !treal(1) contains a percentage
         !=> append the symbol "%" to region_side
@@ -1331,22 +1256,15 @@ DO ioptions=1,SIZE(options_array)
         treal(1)(j:j) = " "
         READ(treal(1),*,END=800,ERR=800) region_1(1)
         region_1(1) = region_1(1) / 100.d0
+      ELSEIF( k>0 ) THEN
+        !treal(1) contains a fraction: convert it as percentage
+        CALL BOX2DBLE( (/1.d0,0.d0,0.d0/) , treal(1) , region_1(1) , status )
+        region_side = "random%"
       ELSE
-        READ(treal(1),*,END=800,ERR=800) region_1(1)
+        READ(treal(1),*,ERR=800,END=800) region_1(1)
       ENDIF
-      !Read the number in treal(1) and save it into region_1(1)
-      !CALL BOX2DBLE( (/1.d0,0.d0,0.d0/) , treal(1) , region_1(1) , status )
-      !IF(status>0) THEN
-      !  temp = treal(1)
-      !  GOTO 810
-      !ENDIF
     ELSEIF( region_side=="stl" ) THEN
       !"-select stl [center] [rescale|fill] <file>"
-!       IF( LEN_TRIM(select_multiple)>0 ) THEN
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, region_side, region_geom
-!       ELSE
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, region_side, region_geom
-!       ENDIF
       region_geom = TRIM(substr(3+k))
       IF( INDEX(region_geom,"center")>0 .OR. INDEX(region_geom,"scale")>0  &
         & .OR. INDEX(region_geom,"fill")>0  ) THEN
@@ -1363,13 +1281,6 @@ DO ioptions=1,SIZE(options_array)
       !Store number of neighbors, or cutoff radius for neighbor search, into region_1(1)
       !Store species of neighbors (can be "all" or "any") in region_geom
       !Store index of atoms whose neighbors must be searched in region_1(2)
-!       IF( LEN_TRIM(select_multiple)>0 ) THEN
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, &
-!             & region_side, region_1(1), region_geom, region_1(2)
-!       ELSE
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-!             & region_side, region_1(1), region_geom, region_1(2)
-!       ENDIF
       IF(SIZE(substr)<5+k) GOTO 800
       READ(substr(3+k),*,END=800,ERR=800) region_1(1)
       region_geom = TRIM(substr(4+k))
@@ -1377,23 +1288,11 @@ DO ioptions=1,SIZE(options_array)
     ELSEIF( region_side=="modulo" .OR. region_side=="mod" ) THEN
       !"-select <i> modulo <j>"
       !Store index into region_1(1) and modulo into region_1(2)
-!       IF( LEN_TRIM(select_multiple)>0 ) THEN
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, &
-!             & region_side, region_1(1), region_1(2)
-!       ELSE
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, &
-!             & region_side, region_1(1), region_1(2)
-!       ENDIF
       IF(SIZE(substr)<4+k) GOTO 800
       READ(substr(3+k),*,END=800,ERR=800) region_1(1)
       READ(substr(4+k),*,END=800,ERR=800) region_1(2)
     ELSEIF( region_side=="list" .OR. region_side=="grid" ) THEN
       !store the name of file containing list of atoms in "region_geom"
-!       IF( LEN_TRIM(select_multiple)>0 ) THEN
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, temp, region_side, region_geom
-!       ELSE
-!         READ(options_array(ioptions),*,END=800,ERR=800) optionname, region_side, region_geom
-!       ENDIF
       IF(SIZE(substr)<3+k) GOTO 800
       READ(substr(3+k),*,END=800,ERR=800) region_geom
     ENDIF
@@ -1406,8 +1305,6 @@ DO ioptions=1,SIZE(options_array)
   !
   CASE('-shift')
     !"-shift [above d <normal>] dx dy dz"
-    !shift_dir = TRIM(ADJUSTL(options_array(ioptions)(7:)))
-    !j = SCAN(shift_dir," ")
     CALL STRCUT(options_array(ioptions),' ',substr)
     shift_dir = TRIM(substr(2))
     IF( shift_dir=='above' .OR. shift_dir=='below' ) THEN
@@ -1512,7 +1409,7 @@ DO ioptions=1,SIZE(options_array)
     READ(options_array(ioptions),*,END=800,ERR=800) optionname, rot_axis, rot_angle
     CALL TORSION_XYZ(H,P,S,AUXNAMES,AUX,rot_axis,rot_angle,SELECT)
   !
-  CASE('-unit', '-u')
+  CASE('-unit', '-units', '-u')
     READ(options_array(ioptions),'(a128)',END=800,ERR=800) temp  !optionname, unit1, unit2
     temp = ADJUSTL(temp)
     strlength = SCAN(temp,' ')

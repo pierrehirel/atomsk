@@ -10,7 +10,7 @@ MODULE unit
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 26 Feb. 2025                                     *
+!* Last modification: P. Hirel - 24 Nov. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -91,6 +91,14 @@ IF( i==0 .AND. j==0 ) THEN
   transform = 0
   units(1) = ADJUSTL(u1)
   units(2) = ADJUSTL(u2)
+  !Transform shortcuts 'A' and 'B' into 'Angströms' and 'Bohrs'
+  DO i=1,2
+    IF( units(i)=='A' ) THEN
+      units(i) = "angströms"
+    ELSEIF( units(i)=='B' ) THEN
+      units(i) = "Bohrs"
+    ENDIF
+  ENDDO
   !
 ELSEIF( i>0 .AND. j>0 ) THEN
   !atom velocitites will be transformed
@@ -159,7 +167,7 @@ ENDIF
 IF( transform>=0 ) THEN
   !Define the factor for distance units depending on the two units
   DO i=1,2
-    SELECT CASE(units(i))
+    SELECT CASE(StrDnCase(units(i)))
     CASE('km')
       f(i) = 1.d3
     CASE('m')
@@ -170,9 +178,9 @@ IF( transform>=0 ) THEN
       f(i) = 1.d-6
     CASE('nm')
       f(i) = 1.d-9
-    CASE('A','Angstrom','angstrom','Angstroms','angstroms')
+    CASE('a','angstrom','angstroms','angströms')
       f(i) = 1.d-10
-    CASE('B','Bohr','bohr','Bohrs','bohrs')
+    CASE('b','bohr','bohrs')
       f(i) = a_bohr  !defined in constants.f90
     CASE('pm')
       f(i) = 1.d-12

@@ -7,12 +7,13 @@ Master
 - changes in base code break compatibility with previous versions. Modules "functions" and "subroutine" were split up between various modules, including new ones. Code from module "polycrys" was also split into new modules. Subroutine EXPREVAL is now a recursive function.
 - in mode "--create", added possibility to orient tetragonal lattices.
 - in mode "--interpolate", auxiliary properties will now be interpolated between initial and final systems.
-- in mode "--merge", usage was changed to allow two keywords: "stack <x|y|z>" to indicate direction of stacking, and "scale" to rescale systems to match first system. Fixed a bug that prevented writing the output file in a sub-directory; thanks to Ethan Edmunds, University of Sheffield, UK, for pointing out this bug.
+- in mode "--merge", usage was changed to allow two keywords: "stack <x|y|z>" to indicate direction of stacking; "scale" to rescale systems to match first system; "embed" to include systems into others and remove atoms that are too close. Fixed a bug that prevented writing the output file in a sub-directory; thanks to Ethan Edmunds, University of Sheffield, UK, for pointing out this bug.
 - in mode "--polycrystal", complete overhaul of the algorithm, which is now entirely based on Delaunay triangulation. It should be more robust, use less memory, and be faster. Added new keyword "clearance" to control the width around GB plane where atoms are deleted. Added new keyword "matrix" to define an intergranular phase to fill the space between grains. Added possibility to provide a different seed for each grain. Code was split in different sub-modules to facilitate maintainance (include/voronoi.f90, modes/polyx_readparam.f90).
 - in mode "--unwrap", a new auxiliary property "unwrapped_atom" is defined that is equal to 1 if an atom is unwrapped, and 0 otherwise.
 - interactive mode now has built-in functions related to crystallography and elasticity, it can also print information about chemical elements.
 - in all options, fractions (such as 1/2) are now interpreted as reduced coordinates (equivalent to BOX/2).
 - option "-cell" now allows to change cell angles alpha, beta, gamma. Also changed order or parameters to be consistent with other options (e.g. "-deform").
+- option "-orient" was re-purposed to change the shape of a cell to a new crystal orientation. The previous usage (which was performing rigid rotation) was transferred to option "-rotate".
 - in option "-rotate" it is now possible to provide a file containing a rotation matrix.
 - in option "-select", when selecting a 3-D shape from an STL file, rescaling is not automatic any more. It can be activated with keyword "scale" or "rescale" which preserves the aspect ratio of the 3-D model, or with keyword "fill" that deforms the 3-D model to fill the simulation cell. Also fixed a bug where using "among" when no atom to select was part of the previous selection.
 - in option "-wrap", fixed bug where number of atoms that were wrapped was not counted correctly.
@@ -23,8 +24,10 @@ Master
 - fixed a bug that prevented reading some GULP results files (*.grs).
 - fixed a bug that prevented reading some LAMMPS custom dump files (*.lmc), when forces were present.
 - fixed a bug in mode "--polycrystal" that stopped the mode just after reading the seed.
+- fixed a bug in mode "--unfold" where it would fail when using options that would change the number of atoms (e.g. "-orthogonal-cell").
 - fixed a bug in option "-bind-shells" where, if no shell existed in the system, and if particles were close to one another, then particles detected as shells would be given the same position as their core. Thanks to Himal Wijekoon, ICAMS, Bochum University, Germany, for pointing out this bug.
 - fixed a bug where option "-dislocation loop" would erase all auxiliary properties when introducing a prismatic dislocation loop where new atoms are added to the system. Thanks to Benedikt Eggle-Sievers, Max-Planck-Institut fuer Eisenforschung GmbH, Germany, for pointing out this bug.
+- fixed a bug in option "-velocities" that would cause a crash.
 - fixed a bug where Cartesian coordinates would sometimes be detected as reduced when the cell is very small. Thanks to Matous Mrovec, ICAMS, Bochum University, Germany, for pointing out this bug.
 - bash scripts in /tools/ now generate random file names to avoid conflict with possibly existing files, e.g. when the same script is executed several times simultaneously.
 - fixed a bug in script "/tools/lmp_atom2charge.sh" where a column would be wrongly added in "Masses" section.

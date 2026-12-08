@@ -22,6 +22,8 @@ body
 
 h1
 {font-variant: small-caps;
+ font-family: serif;
+ margin-left: 50px;
 }
 a:visited
 {color: magenta;

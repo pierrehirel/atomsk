@@ -11,7 +11,7 @@ MODULE velocity
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 26 Feb. 2025                                     *
+!* Last modification: P. Hirel - 03 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -187,13 +187,16 @@ ENDIF
 IF( .NOT.ALLOCATED(SELECT) ) THEN
   !No selection defined => rescale velocities of all atoms
   IF( SUM(AUX(:,vx)) .NE. 0.d0 ) THEN
-    AUX(i,vx) = AUX(i,vx) - SUM(AUX(:,vx)) / DBLE(SIZE(AUX,1))
+    tempreal = SUM(AUX(:,vx)) / DBLE(SIZE(AUX,1))
+    AUX(:,vx) = AUX(:,vx) - tempreal
   ENDIF
   IF( SUM(AUX(:,vy)) .NE. 0.d0 ) THEN
-    AUX(i,vy) = AUX(i,vy) - SUM(AUX(:,vy)) / DBLE(SIZE(AUX,1))
+    tempreal = SUM(AUX(:,vy)) / DBLE(SIZE(AUX,1))
+    AUX(:,vy) = AUX(:,vy) - tempreal
   ENDIF
   IF( SUM(AUX(:,vz)) .NE. 0.d0 ) THEN
-    AUX(i,vz) = AUX(i,vz) - SUM(AUX(:,vz)) / DBLE(SIZE(AUX,1))
+    tempreal = SUM(AUX(:,vz)) / DBLE(SIZE(AUX,1))
+    AUX(:,vz) = AUX(:,vz) - tempreal
   ENDIF
   !
 ELSE
@@ -243,6 +246,10 @@ ELSE
     ENDDO
   ENDIF
   !
+ENDIF
+IF(verbosity==4) THEN
+  WRITE(msg,*) "Sum of velocities after correction: ", SUM(AUX(:,vx)), SUM(AUX(:,vy)), SUM(AUX(:,vz))
+  CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
 ENDIF
 !
 !Store velocities in array (this is done for ALL atoms)

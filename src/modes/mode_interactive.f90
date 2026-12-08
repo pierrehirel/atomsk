@@ -10,7 +10,7 @@ MODULE mode_interactive
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 10 Nov. 2026                                     *
+!* Last modification: P. Hirel - 27 Nov. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -204,6 +204,10 @@ DO
   i = 0
   j = 0
   x=0.d0
+  y=0.d0
+  z=0.d0
+  v1(:) = 0.d0
+  v2(:) = 0.d0
   IF(ALLOCATED(randarray)) DEALLOCATE(randarray)
   !
   !Get current working directory
@@ -1042,6 +1046,43 @@ DO
             temp = ""
           ENDIF
           WRITE(*,*) "      ["//TRIM(ADJUSTL(msg))//"] = "//TRIM(ADJUSTL(temp))//" ["//TRIM(ADJUSTL(test))//"]"
+        ENDIF
+        !
+      CASE("lengthhkl","lengthhkil")
+        !Compute the length of a crystal vector
+        !Read Miller indices, convert them into proper vectors
+        command = TRIM(ADJUSTL(instruction(11:)))
+        READ(command,*,ERR=400,END=400) string1
+        !Read Miller indices, save it to v1(:)
+        CALL INDEX_MILLER_HCP(string1,v1,status)
+        IF(status==2) THEN
+          CALL ATOMSK_MSG(815,(/TRIM(ADJUSTL(string1))/),(/0.d0/))
+          GOTO 400
+        ELSEIF(status==0) THEN
+          !Successfully read 4-index Miller-Bravais [hkil]: convert to [hkl]
+          vector(:) = v1(:)
+          CALL HKIL2UVW(vector(1),vector(2),-1.d0*(vector(1)+vector(2)),vector(3),v1(1),v1(2),v1(3))
+          hexagonal = .TRUE.
+        ELSE
+          !Reading 4-index [hkil] failed: try to read [hkl]
+          CALL INDEX_MILLER(string1,v1,status)
+          IF(status>0) THEN
+            CALL ATOMSK_MSG(817,(/TRIM(ADJUSTL(string1))/),(/0.d0/))
+            GOTO 400
+          ENDIF
+        ENDIF
+        !Compute length of vector
+        IF( ANY(DABS(H(:,:))>1.d-6) ) THEN
+          x = VECLENGTH( v1(1)*H(1,:) + v1(2)*H(2,:) + v1(3)*H(3,:) )
+          WRITE(temp,'(f9.3)') x
+          WRITE(*,*) "      length "//TRIM(ADJUSTL(string1))//" = "//TRIM(ADJUSTL(temp))//" Å"
+        ELSE
+          x = VECLENGTH( (/v1(1),v1(2),v1(3)/) )
+          temp = ""
+          IF( DABS(1.d0-x)>1.d-3 ) THEN
+            WRITE(temp,'(f9.3)') x
+          ENDIF
+          WRITE(*,*) "      length "//TRIM(ADJUSTL(string1))//" = "//TRIM(ADJUSTL(temp))//" a0"
         ENDIF
         !
       CASE("anglehkl","anglehkil")

@@ -21,7 +21,7 @@ MODULE oia_qeout
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 23 Nov. 2018                                     *
+!* Last modification: P. Hirel - 24 Nov. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -111,7 +111,7 @@ DO  !loop on all snapshots
   IF(ALLOCATED(AUX)) DEALLOCATE(AUX)
   IF(ALLOCATED(AUXNAMES)) DEALLOCATE(AUXNAMES)
   cell_defined = .FALSE.
-  isreduced=.FALSE.
+  isreduced=.TRUE.
   atpos_units='B'
   cell_units='B'
   snap = snap+1
@@ -125,6 +125,8 @@ DO  !loop on all snapshots
   CALL ATOMSK_MSG(999,(/msg/),(/0.d0/))
   !
   !Find the number of atoms in each snapshot
+  WRITE(msg,*) 'Initial NP=', NP
+  CALL ATOMSK_MSG(999,(/msg/),(/0.d0/))
   IF(NP==0) THEN
     DO WHILE(NP==0)
       READ(30,'(a128)',ERR=800,END=800) test
@@ -135,7 +137,7 @@ DO  !loop on all snapshots
       ENDIF
     ENDDO
     !
-    WRITE(msg,*) 'NP=', NP
+    WRITE(msg,*) 'Detected NP=', NP
     CALL ATOMSK_MSG(999,(/msg/),(/0.d0/))
     !
     ALLOCATE(P(NP,4))
@@ -274,10 +276,13 @@ DO  !loop on all snapshots
       IF( INDEX(test,"crystal")>0 ) THEN
         isreduced = .TRUE.
       ELSEIF( INDEX(test,"angst")>0 ) THEN
+        isreduced = .FALSE.
         atpos_units = "A"
       ELSEIF( INDEX(test,"bohr")>0 ) THEN
+        isreduced = .FALSE.
         atpos_units = "B"
       ELSEIF( LEN_TRIM(test)==0 ) THEN
+        isreduced = .FALSE.
         atpos_units = "z"
       ENDIF
       !
@@ -359,6 +364,12 @@ DO  !loop on all snapshots
   outfileformat=''
   CALL WRITE_AFF(outputfile,outfileformats,Htemp,P,S,comment,AUXNAMES,AUX)
   !
+  !Option(s) may have changed the number of atoms: restore P to correct N.atoms
+  IF( SIZE(P,1).NE.NP ) THEN
+    IF(ALLOCATED(P)) DEALLOCATE(P)
+    ALLOCATE(P(NP,4))
+    P(:,:) = 0.d0
+  ENDIF
   !
   Nsys = Nsys+1
   CALL ATOMSK_MSG(4001,(/''/),(/0.d0/))
@@ -381,6 +392,7 @@ GOTO 1000
 !
 1000 CONTINUE
 CLOSE(30)
+IF(ALLOCATED(P)) DEALLOCATE(P)
 CALL ATOMSK_MSG(4045,(/''/),(/DBLE(Nsys)/))
 !
 END SUBROUTINE ONEINALL_QEOUT

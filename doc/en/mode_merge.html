@@ -15,7 +15,7 @@
 
 <h4>Syntax</h4>
 
-<p><code>atomsk --merge [stack &#60;x|y|z&#62;] [scale &#60;x|y|z|xy|xz|yz|xyz&#62;] &#60;N&#62; &#60;file1&#62;...&#60;fileN&#62; &#60;outputfile&#62; [&#60;formats&#62;] [options]</code></p>
+<p><code>atomsk --merge [stack &#60;x|y|z&#62;] [scale &#60;x|y|z|xy|xz|yz|xyz&#62;] [embed] &#60;N&#62; &#60;file1&#62;...&#60;fileN&#62; &#60;outputfile&#62; [&#60;formats&#62;] [options]</code></p>
 
 
 <h4>Description</h4>
@@ -27,6 +27,8 @@
 <p>The keyword "stack" is optional. It can be used to specify the Cartesian direction (x, y or z) along which the different systems are stacked. Along that given direction, the dimension of the final box is the sum of the dimensions of all stacked systems. If this keyword is omitted, then all atoms are merged into the same box as the first system of the list (i.e. in the system &#60;file1&#62;).</p>
 
 <p>The keyword "scale" is optional. If it is used, then all systems are deformed along the given direction(s) to match the dimensions of the first system. The directions can be: 'x', 'y', 'z' (systems are deformed only to match first system along the given direction), 'xy', 'xz', 'yz' (systems are deformed along both directions), or 'xyz' (systems are deformed to match all three dimensions of the first system).</p>
+
+<p>The keyword "embed" is optional. If it is used, then every time a new system is added, atoms from previous systems are removed if they are too close to the new atoms. This can be used to introduce inclusions in a pre-existing system.</p>
 
 <p>Beware that Atomsk does not "automagically" shift atomic positions, find optimal interfaces or whatsoever. It is up to you to build, for instance, one system in one half of the supercell, the other system in the other half, and then use this mode to merge them. For quickly redefining the dimensions of the final system one can use the <a href="./option_rebox.html">option <code>-rebox</code></a>.</p>
 

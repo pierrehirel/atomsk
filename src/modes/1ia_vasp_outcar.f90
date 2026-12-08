@@ -12,7 +12,7 @@ MODULE oia_vaspout
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 16 April 2024                                    *
+!* Last modification: P. Hirel - 24 Nov. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -369,6 +369,19 @@ DO  !loop on all snapshots
     outfileformat=''
     CALL WRITE_AFF(outputfile,outfileformats,Htemp,P,S,comment,AUXNAMES,AUX)
     !
+    !Option(s) may have changed the number of atoms: restore P to correct N.atoms
+    IF( SIZE(P,1).NE.NP ) THEN
+      IF(ALLOCATED(P)) DEALLOCATE(P)
+      ALLOCATE(P(NP,4))
+      P(:,:) = 0.d0
+      NP = 0
+      DO j=1,NtypesNIONS
+        DO i=1,atypes(j,2)
+          NP = NP+1
+          P(NP,4) = atypes(j,1)
+        ENDDO
+      ENDDO
+    ENDIF
     !
     Nsys = Nsys+1
     CALL ATOMSK_MSG(4001,(/''/),(/0.d0/))

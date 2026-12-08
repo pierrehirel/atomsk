@@ -10,7 +10,7 @@ MODULE messages_EN
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 10 Nov. 2026                                     *
+!* Last modification: P. Hirel - 07 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -336,7 +336,7 @@ ENDIF
 !
 IF(helpsection=="options" .OR. helpsection=="-orient") THEN
   WRITE(*,*) "..> Change the crystallographic orientation of the system:"
-  WRITE(*,*) "          -orient <Hx> <Hy> <Hz> <H'x> <H'y> <H'z>"
+  WRITE(*,*) "          -orient <hkl>x <hkl>y <hkl>z"
 ENDIF
 !
 IF(helpsection=="options" .OR. helpsection=="-prop") THEN
@@ -1166,10 +1166,10 @@ CASE(2057)
   !reals(1) = NPcut, number of deleted atoms
   !reals(2) = number of atoms left
   IF( NINT(reals(1))==1 ) THEN
-    msg = "..> 1 atom was wiped out"
+    msg = "..> 1 atom was removed"
   ELSE
     WRITE(msg,*) NINT(reals(1))
-    msg = "..> "//TRIM(ADJUSTL(msg))//" atoms were wiped out"
+    msg = "..> "//TRIM(ADJUSTL(msg))//" atoms were removed"
   ENDIF
   WRITE(temp,*) NINT(reals(2))
   msg = TRIM(ADJUSTL(msg))//", "//TRIM(ADJUSTL(temp))//" atoms left."
@@ -1357,17 +1357,16 @@ CASE(2070)
   ENDIF
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2071)
-  msg = ">>> Rotating the system to change the crystal orientation..."
+  !strings(1) = [hkl] along X
+  !strings(2) = [hkl] along Y
+  !strings(3) = [hkl] along Z
+  msg = ">>> Changing crystal orientation to "//TRIM(ADJUSTL(strings(1)))// &
+      & " "//TRIM(ADJUSTL(strings(2)))//" "//TRIM(ADJUSTL(strings(3)))//"..."
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2072)
-  !strings(1:3) = Miller indices for new orientation
-  msg = "..> System was successfully rotated"
-  IF( LEN_TRIM(strings(1))>0 ) THEN
-    msg = TRIM(ADJUSTL(msg))//", new orientation: "// &
-      & TRIM(ADJUSTL(strings(1)))//" "//TRIM(ADJUSTL(strings(2)))//" "//TRIM(ADJUSTL(strings(3)))
-  ELSE
-    msg = TRIM(ADJUSTL(msg))//"."
-  ENDIF
+  !reals(1) = new number of atoms
+  WRITE(temp,*) NINT(reals(1))
+  msg = "..> System was successfully oriented ("//TRIM(ADJUSTL(temp))//" atoms)."
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2073)
   !strings(1) = file containing properties
@@ -2993,6 +2992,8 @@ CASE(4023)
     msg = "volume                     Display current cell volume"
     CALL DISPLAY_MSG(verbosity,msg,logfile)
     msg = "reciprocal                 Display reciprocal vectors of current cell"
+    CALL DISPLAY_MSG(verbosity,msg,logfile)
+    msg = "lengthhkl [hkl]            Compute the length of a crystal vector"
     CALL DISPLAY_MSG(verbosity,msg,logfile)
     msg = "anglehkl [hkl] [hkl]       Compute the angle between two crystal directions"
     CALL DISPLAY_MSG(verbosity,msg,logfile)

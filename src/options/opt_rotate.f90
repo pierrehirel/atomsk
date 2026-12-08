@@ -10,7 +10,7 @@ MODULE rotate
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 17 Sept. 2026                                    *
+!* Last modification: P. Hirel - 04 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -40,7 +40,7 @@ USE subroutines
 CONTAINS
 !
 !
-SUBROUTINE ROTATE_XYZ(H,P,S,AUXNAMES,AUX,com,rot_axis,rot_angle,rot_file,ORIENT,SELECT,C_tensor)
+SUBROUTINE ROTATE_XYZ(H,P,S,AUXNAMES,AUX,com,rot_axis,rot_angle,rot_Miller,rot_file,ORIENT,SELECT,C_tensor)
 !
 !
 IMPLICIT NONE
@@ -48,14 +48,16 @@ CHARACTER(LEN=2):: species
 CHARACTER(LEN=128):: msg
 CHARACTER(LEN=4096):: line
 CHARACTER(LEN=4096):: expr
+CHARACTER(LEN=32),DIMENSION(6),INTENT(IN):: rot_Miller !strings containing Miller indices
 CHARACTER(LEN=4096),INTENT(IN):: rot_axis ! Cartesian x, y or z axis, Miller vector, or 3 real numbers
 CHARACTER(LEN=4096),INTENT(IN):: rot_file !file containing rotation matrix
 CHARACTER(LEN=128),DIMENSION(:),ALLOCATABLE,INTENT(IN):: AUXNAMES !names of auxiliary properties
 INTEGER:: a1, a2, a3
-INTEGER,INTENT(IN):: com  !=1 if rotation around the system center of mass, 0 otherwise
+LOGICAL,INTENT(IN):: com  !rotate around the system or selection center of mass?
 INTEGER:: i, j, k, status
 INTEGER,DIMENSION(3):: Fxyz, Vxyz !columns of AUX containing forces, velocities
 LOGICAL:: velocities, forces
+LOGICAL,DIMENSION(3):: orthovec  !are vectors orthogonal?
 LOGICAL,DIMENSION(:),ALLOCATABLE,INTENT(IN):: SELECT  !mask for atom list
 REAL(dp):: H1, H2, H3
 REAL(dp):: rot_angle      !angle in degrees
@@ -70,6 +72,7 @@ REAL(dp),DIMENSION(3,3),INTENT(INOUT):: H   !Base vectors of the supercell
 REAL(dp),DIMENSION(3,3),INTENT(INOUT):: ORIENT !current crystallographic orientation of the system
 REAL(dp),DIMENSION(3,3):: ORIENTN      !normalized ORIENT
 REAL(dp),DIMENSION(3,3):: rot_matrix   !rotation matrix that will be applied to system or atoms
+REAL(dp),DIMENSION(3,3):: Gstart, Hstart, Hend !Initial and final orientations
 REAL(dp),DIMENSION(9,9),INTENT(INOUT):: C_tensor  !elastic tensor
 REAL(dp),DIMENSION(:,:),ALLOCATABLE,INTENT(INOUT):: P, S !positions of cores, shells
 REAL(dp),DIMENSION(:,:),ALLOCATABLE,INTENT(INOUT):: AUX  !auxiliary properties of atoms/shells
@@ -77,10 +80,12 @@ REAL(dp),DIMENSION(:,:),ALLOCATABLE,INTENT(INOUT):: AUX  !auxiliary properties o
 !Initialize variables
 forces=.FALSE.
 velocities=.FALSE.
+orthovec(:) = .FALSE.
 a1=1
 a2=2
 a3=3
 i = 1
+j = 0
 Fxyz(:)=0
 Vxyz(:)=0
 H1 = 0.d0
@@ -89,16 +94,24 @@ H3 = 0.d0
 MILLER(:) = 0.d0
 Vcom(:) = 0.d0
 Vrot(:) = 0.d0
+Gstart(:,:) = 0.d0
+Hstart(:,:) = 0.d0
+Hend(:,:) = 0.d0
 rot_matrix(:,:) = Id_Matrix(:,:)
 !
 msg = 'Entering ROTATE_XYZ'
 CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
 !
-CALL ATOMSK_MSG(2081,(/rot_axis,rot_file/),(/rot_angle,DBLE(com)/))
+IF(com) j=1
+IF( LEN_TRIM(rot_Miller(1))>0 ) THEN
+  CALL ATOMSK_MSG(2071,(/""/),(/0.d0/))
+ELSE
+  CALL ATOMSK_MSG(2081,(/rot_axis,rot_file/),(/rot_angle,DBLE(j)/))
+ENDIF
 !
 !If rotation around center of mass, compute position of COM
 IF( ALLOCATED(P) .AND. SIZE(P,1)>0 ) THEN
-  IF( com .NE. 0 ) THEN
+  IF( com ) THEN
     totmass = 0.d0
     Vcom(:) = 0.d0
     !$OMP PARALLEL DO DEFAULT(SHARED) PRIVATE(i,species,smass) REDUCTION(+:Vcom,totmass)
@@ -159,7 +172,7 @@ IF( LEN_TRIM(rot_file)>0 ) THEN
     GOTO 1000
   ENDIF
   !
-ELSE
+ELSEIF( LEN_TRIM(rot_axis)>0 .AND. DABS(rot_angle)>1.d-12 ) THEN
   !User provided an axis and rotation angle
   !If angle is more than 360°, reduce it
   DO WHILE(DABS(rot_angle)>=360.d0)
@@ -266,6 +279,144 @@ ELSE
     rot_matrix = AXIS2ROTMAT(Vrot,rot_angle)
   ENDIF
   !
+ELSEIF( LEN_TRIM(rot_Miller(1))>0 ) THEN
+  !User provided initial and final crystal orientation
+  !Initial orientation is in rot_Miller(1:3)
+  DO i=1,3
+    CALL INDEX_MILLER(rot_Miller(i),Hstart(i,:),k)
+    IF(k>0) THEN
+      !Failed to read [hkl]: try to read [hkil] indices
+      CALL INDEX_MILLER_HCP(rot_Miller(i),Hstart(i,:),k)
+      IF( k>0 ) THEN
+        IF( k==2 ) THEN
+          !The error was because i is not equal to -h-k
+          nerr=nerr+1
+          CALL ATOMSK_MSG(815,(/rot_Miller(i)/),(/0.d0/))
+          GOTO 1000
+        ELSE
+          !Other error, unable to convert this string into a proper vector
+          CALL ATOMSK_MSG(817,(/TRIM(rot_Miller(i))/),(/0.d0/))
+          GOTO 1000
+        ENDIF
+      ENDIF
+      CALL HKIL2UVW(Hstart(i,1),Hstart(i,2),0.d0,Hstart(i,3),u,v,w)
+      !Set box vectors in Hstart
+      Hstart(i,:) = u*H(1,:) + v*H(2,:) + w*H(3,:)
+    ENDIF
+  ENDDO
+  !Final  orientation  is in rot_Miller(4:6)
+  DO i=1,3
+    CALL INDEX_MILLER(rot_Miller(3+i),Hend(i,:),k)
+    IF(k>0) THEN
+      !Failed to read [hkl]: try to read [hkil] indices
+      CALL INDEX_MILLER_HCP(rot_Miller(3+i),Hend(i,:),k)
+      IF( k>0 ) THEN
+        IF( k==2 ) THEN
+          !The error was because i is not equal to -h-k
+          nerr=nerr+1
+          CALL ATOMSK_MSG(815,(/rot_Miller(3+i)/),(/0.d0/))
+          GOTO 1000
+        ELSE
+          !Other error, unable to convert this string into a proper vector
+          CALL ATOMSK_MSG(817,(/TRIM(rot_Miller(3+i))/),(/0.d0/))
+          GOTO 1000
+        ENDIF
+      ENDIF
+      CALL HKIL2UVW(Hend(i,1),Hend(i,2),0.d0,Hend(i,3),u,v,w)
+      !Set box vectors in Hend
+      Hend(i,:) = u*H(1,:) + v*H(2,:) + w*H(3,:)
+    ENDIF
+  ENDDO
+  !
+  IF(verbosity==4) THEN
+    !Some debug messages
+    CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+    msg = 'Hstart:'
+    CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+    DO i=1,3
+      WRITE(msg,'(3(f6.2,2X))') (Hstart(i,j), j=1,3)
+      CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+    ENDDO
+    msg = 'Hend:'
+    CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+    DO i=1,3
+      WRITE(msg,'(3(f6.2,2X))') (Hend(i,j), j=1,3)
+      CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+    ENDDO
+    WRITE(msg,*) 'Angles(degrees)   in Hstart   and    in Hend :'
+    CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+    WRITE(msg,*) 'alpha: ', 180.d0*ANGVEC(Hstart(2,:),Hstart(3,:))/pi, &
+        &                     180.d0*ANGVEC(Hend(2,:),Hend(3,:))/pi
+    CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+    WRITE(msg,*) 'beta:  ', 180.d0*ANGVEC(Hstart(3,:),Hstart(1,:))/pi, &
+        &                     180.d0*ANGVEC(Hend(3,:),Hend(1,:))/pi
+    CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+    WRITE(msg,*) 'gamma: ', 180.d0*ANGVEC(Hstart(1,:),Hstart(2,:))/pi, &
+        &                     180.d0*ANGVEC(Hend(1,:),Hend(2,:))/pi
+    CALL ATOMSK_MSG(999,(/TRIM(ADJUSTL(msg))/),(/0.d0/))
+  ENDIF
+  !
+  !
+  !Check that no vector in Hstart and Hend is [000]
+  IF( VECLENGTH(Hstart(1,:))<1.d-12 .OR. VECLENGTH(Hstart(2,:))<1.d-12 .OR. &
+    & VECLENGTH(Hstart(3,:))<1.d-12 .OR. VECLENGTH(Hend(1,:))<1.d-12   .OR. &
+    & VECLENGTH(Hend(2,:))<1.d-12   .OR. VECLENGTH(Hend(3,:))<1.d-12        ) THEN
+    CALL ATOMSK_MSG(814,(/""/),(/0.d0/))
+    nerr=nerr+1
+    GOTO 1000
+  ENDIF
+  !If bases are the same we skip it
+  !For this we compute the angle between vectors (Hx,H'x), (Hy,H'y), (Hz,H'z)
+  !If all angles are zero then the system is not rotated at all
+  IF( DABS( ANGVEC(Hstart(1,:),Hend(1,:)) ) <1.d-6 .AND.          &
+    & DABS( ANGVEC(Hstart(2,:),Hend(2,:)) ) <1.d-6 .AND.          &
+    & DABS( ANGVEC(Hstart(3,:),Hend(3,:)) ) <1.d-6       ) THEN
+    nwarn=nwarn+1
+    CALL ATOMSK_MSG(2731,(/''/),(/0.d0/))
+    GOTO 1000
+  ENDIF
+  !
+  !Normalize the vectors in each matrix
+  DO i=1,3
+    IF( VECLENGTH(Hstart(i,:)) .NE. 0.d0 ) THEN
+      Hstart(i,:) = Hstart(i,:)/VECLENGTH(Hstart(i,:))
+    ELSE
+      !we have a problem
+      nerr = nerr+1
+      GOTO 1000
+    ENDIF
+    !
+    IF( VECLENGTH(Hend(i,:)) .NE. 0.d0 ) THEN
+      Hend(i,:) = Hend(i,:)/VECLENGTH(Hend(i,:))
+    ELSE
+      !we have a problem
+      nerr = nerr+1
+      GOTO 1000
+    ENDIF
+  ENDDO
+  !
+  !Check that vectors of end matrix form the same angles as vectors in initial matrix
+  orthovec(:) = .FALSE.
+  IF( DABS( ANGVEC(Hstart(1,:),Hstart(2,:))-ANGVEC(Hend(1,:),Hend(2,:)) ) < 1.d-6 ) orthovec(1)=.TRUE.
+  IF( DABS( ANGVEC(Hstart(2,:),Hstart(3,:))-ANGVEC(Hend(2,:),Hend(3,:)) ) < 1.d-6 ) orthovec(2)=.TRUE.
+  IF( DABS( ANGVEC(Hstart(3,:),Hstart(1,:))-ANGVEC(Hend(3,:),Hend(1,:)) ) < 1.d-6 ) orthovec(3)=.TRUE.
+  WRITE(msg,*) "orthovec: ", orthovec(:)
+  CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
+  IF( ANY(.NOT.orthovec) ) THEN
+    CALL ATOMSK_MSG(2801,(/''/),(/0.d0/))
+    nerr = nerr+1
+    GOTO 1000
+  ENDIF
+  !
+  !Construct rotation matrix to go from Hstart to Hend
+  CALL INVMAT(Hstart,Gstart)
+  rot_matrix = MATMUL(Gstart,Hend)
+  !
+ELSE
+  !Unknown parameters
+  nerr=nerr+1
+  GOTO 1000
+  !
 ENDIF !end if LEN_TRIM(rot_file)
 !
 !
@@ -284,7 +435,7 @@ IF(verbosity==4) THEN
   60 FORMAT(a13,3(f10.5,2X),a1)
 ENDIF
 !
-!Parse auxiliary properties, search for known vectors
+!Parse auxiliary properties, search for vectors that can be rotated (force or velocity)
 IF( ALLOCATED(AUXNAMES) .AND. SIZE(AUXNAMES)>0 .AND. SIZE(AUX,1)==SIZE(P,1) ) THEN
   DO i=1,SIZE(AUXNAMES)
     IF( AUXNAMES(i)=="fx" ) THEN
@@ -362,7 +513,7 @@ IF( ALLOCATED(P) .AND. SIZE(P,1)>0 ) THEN
 ENDIF
 !
 !
-IF( .NOT.ALLOCATED(SELECT) .AND. com==0 ) THEN
+IF( .NOT.ALLOCATED(SELECT) .AND. .NOT.com ) THEN
   !Rotate the base vectors of the system (only if no selection is defined)
   !The H(:,a1) are left untouched
   H1 = H(a1,a1)

@@ -10,7 +10,7 @@ MODULE messages_FR
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 10 Nov. 2026                                     *
+!* Last modification: P. Hirel - 07 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -337,7 +337,7 @@ ENDIF
 !
 IF(helpsection=="options" .OR. helpsection=="-orient") THEN
   WRITE(*,*) "..> Changer l'orientation cristallographique du système:"
-  WRITE(*,*) "          -orient <Hx> <Hy> <Hz> <H'x> <H'y> <H'z>"
+  WRITE(*,*) "          -orient <hkl>x <hkl>y <hkl>z"
 ENDIF
 !
 IF(helpsection=="options" .OR. helpsection=="-prop") THEN
@@ -1369,16 +1369,16 @@ CASE(2070)
   ENDIF
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2071)
-  msg = ">>> Rotation du système pour changer l'orientation cristallographique..."
+  !strings(1) = [hkl] along X
+  !strings(2) = [hkl] along Y
+  !strings(3) = [hkl] along Z
+  msg = ">>> Changement de l'orientation du crystal vers "//TRIM(ADJUSTL(strings(1)))// &
+      & " "//TRIM(ADJUSTL(strings(2)))//" "//TRIM(ADJUSTL(strings(3)))//"..."
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2072)
-  msg = "..> Le système a bien été tourné"
-  IF( LEN_TRIM(strings(1))>0 ) THEN
-    msg = TRIM(ADJUSTL(msg))//", nouvelle orientation : "// &
-      & TRIM(ADJUSTL(strings(1)))//" "//TRIM(ADJUSTL(strings(2)))//" "//TRIM(ADJUSTL(strings(3)))
-  ELSE
-    msg = TRIM(ADJUSTL(msg))//"."
-  ENDIF
+  !reals(1) = new number of atoms
+  WRITE(temp,*) NINT(reals(1))
+  msg = "..> L'orientation cristalline a bien été changée ("//TRIM(ADJUSTL(temp))//" atomes)."
   CALL DISPLAY_MSG(verbosity,msg,logfile)
 CASE(2073)
   !strings(1) = file containing properties
@@ -3058,6 +3058,8 @@ CASE(4023)
     msg = "volume                     Affiche le volume de boîte courant"
     CALL DISPLAY_MSG(verbosity,msg,logfile)
     msg = "reciprocal                 Affiche les vecteurs réciproques de la boîte"
+    CALL DISPLAY_MSG(verbosity,msg,logfile)
+    msg = "lengthhkl [hkl]            Calculer la norme d'un vecteur cristallin"
     CALL DISPLAY_MSG(verbosity,msg,logfile)
     msg = "anglehkl [hkl] [hkl]       Calcule l'angle entre deux directions cristallines"
     CALL DISPLAY_MSG(verbosity,msg,logfile)

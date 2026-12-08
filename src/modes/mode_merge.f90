@@ -10,7 +10,7 @@ MODULE mode_merge
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 26 March 2025                                    *
+!* Last modification: P. Hirel - 02 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -40,7 +40,7 @@ USE options
 CONTAINS
 !
 !
-SUBROUTINE MERGE_XYZ(merge_files,merge_stack,merge_scale,options_array,outputfile,outfileformats)
+SUBROUTINE MERGE_XYZ(merge_files,merge_stack,merge_scale,merge_embed,options_array,outputfile,outfileformats)
 !
 !
 IMPLICIT NONE
@@ -54,17 +54,23 @@ CHARACTER(LEN=128),DIMENSION(:),ALLOCATABLE:: AUXNAMES, currAUXNAMES, tempAUXNAM
 CHARACTER(LEN=128),DIMENSION(:),ALLOCATABLE:: comment, currcomment, tempcomment
 CHARACTER(LEN=128),DIMENSION(:),ALLOCATABLE:: options_array
 LOGICAL:: auxexists  !does current auxiliary property already exist in AUX?
-LOGICAL:: stack !must systems be stacked?
-LOGICAL:: match !must systems be rescaled to match size of 1st system?
+LOGICAL:: exceeds100 !does the number of neighbours exceed 100?
+LOGICAL,INTENT(IN):: merge_embed !embed each system into previous ones?
+LOGICAL:: match    !must systems be rescaled to match size of 1st system?
+LOGICAL:: stack    !must systems be stacked?
+LOGICAL:: tooclose !is an atom too close to another?
+LOGICAL,DIMENSION(:),ALLOCATABLE:: newprop !mask for new auxiliary properties
 LOGICAL,DIMENSION(:),ALLOCATABLE:: SELECT  !mask for atom list
 INTEGER:: a1   !direction along which the files must be concatenated
 INTEGER:: a2, a3 !if system lengths must be rescaled to match along other directions
 INTEGER:: auxcol
-INTEGER:: i, j, k
+INTEGER:: i, j, k, m, n
 INTEGER:: NP       !number of atoms in current system
-INTEGER:: Nfiles  !number of files merged
+INTEGER:: Ndeleted !number of atoms deleted
+INTEGER:: Nfiles   !number of files merged
 INTEGER:: oldsize
 INTEGER:: sysID !column in AUX for storing system ID
+INTEGER,DIMENSION(:),ALLOCATABLE:: Nlist !index of neighbours
 REAL(dp):: def  !deformation factor to apply
 REAL(dp):: disp !displacement vector
 REAL(dp),DIMENSION(3,3):: H, Htemp      !Base vectors of the supercell
@@ -74,6 +80,7 @@ REAL(dp),DIMENSION(:,:),ALLOCATABLE:: P, S !Coordinates read from one file (atom
 REAL(dp),DIMENSION(:,:),ALLOCATABLE:: Q, T !Final coordinates of atoms/shells
 REAL(dp),DIMENSION(:,:),ALLOCATABLE:: R, U !Temporary arrays storing coordinates of atoms/shells
 REAL(dp),DIMENSION(:,:),ALLOCATABLE:: AUX, currAUX, tempAUX  !auxiliary properties of atoms
+REAL(dp),DIMENSION(:,:),ALLOCATABLE:: V_NN !to store first neighbors
 !
 !
 !Initialize variables
@@ -84,6 +91,7 @@ stack = .FALSE.
 match = .FALSE.
 Nfiles = 0
 sysID = 0
+IF(ALLOCATED(newprop)) DEALLOCATE(newprop)
 IF(ALLOCATED(SELECT)) DEALLOCATE(SELECT)
 IF(ALLOCATED(AUX)) DEALLOCATE(AUX)
 IF(ALLOCATED(AUXNAMES)) DEALLOCATE(AUXNAMES)
@@ -231,24 +239,8 @@ DO i=1,SIZE(merge_files)
     AUX(:,sysID) = 1.d0
     !
   ELSE
-    !Next files: merge them with the previous system H, Q
+    !i.e. i>1: merge current file with the previous system H, Q
     NP = SIZE(P,1)  !number of atoms in current system
-    !Resize array R to store arrays Q and P
-    CALL RESIZE_DBLEARRAY2( R , SIZE(Q,1)+NP , SIZE(Q,2) , k )
-    IF( k.NE.0 ) THEN
-      CALL ATOMSK_MSG(818,(/"R"/),(/0.d0/))
-      nerr = nerr+1
-      GOTO 1000
-    ENDIF
-    !
-    IF( ALLOCATED(S) ) THEN
-      CALL RESIZE_DBLEARRAY2( U , SIZE(T,1)+SIZE(S,1) , SIZE(S,2) , k )
-      IF( k.NE.0 ) THEN
-        CALL ATOMSK_MSG(818,(/"U"/),(/0.d0/))
-        nerr = nerr+1
-        GOTO 1000
-      ENDIF
-    ENDIF
     !
     IF( match ) THEN
       !Match the size of current system along a2, and a3 if relevant
@@ -293,27 +285,166 @@ DO i=1,SIZE(merge_files)
       CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
     ENDIF
     !
+    !Save size of previous system (not including atoms of current system)
+    oldsize = SIZE(Q,1)
+    !
+    IF( merge_embed ) THEN
+      WRITE(msg,*)  "MODE MERGE: embed"
+      CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
+      !Current system is embedded into previous ones, i.e. atoms of
+      !previous systems that are too close to current system must be removed
+      !Determine (pproximately) first neighbor distance in current system
+      disp = 2.5d0
+      k = SIZE(P,1)/2  !consider an atom in the middle of array P(:,:)
+      CALL FIND_NNN(H,P,P(k,1:3),1,V_NN,Nlist,exceeds100)  !search for its first neighbor
+      IF( ALLOCATED(V_NN) ) THEN
+        disp = V_NN(1,4)
+        DEALLOCATE(V_NN)
+        IF(ALLOCATED(Nlist)) DEALLOCATE(Nlist)
+      ENDIF
+      !Increase disp a little bit to ensure atoms will be deleted in this radius
+      disp = disp + 0.2d0
+      !Make sure disp does not take too small or too large values
+      IF( disp<1.d0 ) disp = 1.d0
+      IF( disp>3.d0 ) disp = 3.d0
+      !Delete atoms from previous systems that are too close to atoms in current system
+      Ndeleted = 0
+      DO j=1,SIZE(Q,1)
+        tooclose=.FALSE.
+        DO k=1,SIZE(P,1)
+          IF( VECLENGTH( Q(j,1:3) - P(k,1:3) ) < disp ) THEN
+            !Atom Q(j,:) is too close to atom P(k,:)
+            tooclose = .TRUE.
+            EXIT
+          ENDIF
+        ENDDO
+        IF( tooclose ) THEN
+          !Mark atom Q(j,:) for elimination
+          Q(j,4) = 0.d0
+          oldsize = oldsize-1
+          Ndeleted = Ndeleted+1
+        ENDIF
+      ENDDO
+      CALL ATOMSK_MSG(2057,(/""/),(/DBLE(Ndeleted),DBLE(oldsize+NP)/))
+    ENDIF
+    !
+    !Resize array R to store arrays Q and P
+    CALL RESIZE_DBLEARRAY2( R , oldsize+NP , SIZE(Q,2) , k )
+    IF( k.NE.0 ) THEN
+      CALL ATOMSK_MSG(818,(/"R"/),(/0.d0/))
+      nerr = nerr+1
+      GOTO 1000
+    ENDIF
+    !
+    IF( ALLOCATED(S) ) THEN
+      CALL RESIZE_DBLEARRAY2( U , oldsize+NP , SIZE(S,2) , k )
+      IF( k.NE.0 ) THEN
+        CALL ATOMSK_MSG(818,(/"U"/),(/0.d0/))
+        nerr = nerr+1
+        GOTO 1000
+      ENDIF
+    ENDIF
+    !
     !Copy atom coordinates in R
     WRITE(msg,*)  "MODE MERGE: merging Q and P into R"
     CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
+    k=0
     DO j=1,SIZE(Q,1)
-      R(j,:) = Q(j,:)
+      IF( NINT(Q(j,4))>0 ) THEN
+        k=k+1
+        R(k,:) = Q(j,:)
+      ENDIF
     ENDDO
     DO j=1,NP
-      R(SIZE(Q,1)+j,:) = P(j,:)
+      R(oldsize+j,:) = P(j,:)
     ENDDO
     !Copy shells in U
     IF(ALLOCATED(S)) THEN
       WRITE(msg,*)  "MODE MERGE: merging T and S into U"
       CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
+      k=0
       DO j=1,SIZE(T,1)
-        U(j,:) = T(j,:)
+        IF( NINT(Q(j,4))>0 ) THEN
+          k=k+1
+          U(j,:) = T(j,:)
+        ENDIF
       ENDDO
-      DO j=1,SIZE(S,1)
-        U(SIZE(T,1)+j,:) = S(j,:)
+      DO j=1,NP
+        U(oldsize+j,:) = S(j,:)
       ENDDO
     ENDIF
+    !Copy auxiliary properties in tempAUX
+    WRITE(msg,*)  "MODE MERGE: merging AUX and currAUX into tempAUX"
+    CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
+    IF(ALLOCATED(newprop)) DEALLOCATE(newprop)
+    !Determine the number of new aux.properties
+    auxcol = 0
+    IF( ALLOCATED(currAUXNAMES) ) THEN
+      ALLOCATE( newprop(SIZE(currAUXNAMES)) )
+      newprop(:) = .FALSE.
+      DO j=1,SIZE(currAUXNAMES)
+        DO k=1,SIZE(AUXNAMES)
+          IF( currAUXNAMES(j).NE.AUXNAMES(k) ) THEN
+            auxcol = auxcol+1
+            newprop(j) = .TRUE.
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDIF
+    WRITE(msg,*)  "MODE MERGE: detected ", auxcol, " new auxiliary properties in current system"
+    CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
+    !Allocate temporary arrays with appropriate sizes
+    IF(ALLOCATED(tempAUX)) DEALLOCATE(tempAUX)
+    IF(ALLOCATED(tempAUXNAMES)) DEALLOCATE(tempAUXNAMES)
+    ALLOCATE( tempAUXNAMES(SIZE(AUXNAMES)+auxcol) )
+    tempAUXNAMES(:) = ""
+    !Copy previous property names in tempAUXNAMES
+    DO k=1,SIZE(AUXNAMES)
+      tempAUXNAMES(k) = AUXNAMES(k)
+    ENDDO
+    !If new aux.prop. exist in current system, copy only new property names in tempAUXNAMES
+    IF( ALLOCATED(currAUXNAMES) .AND. auxcol>0 ) THEN
+      DO j=1,SIZE(currAUXNAMES)
+        IF( newprop(j) ) THEN
+          tempAUXNAMES(SIZE(AUXNAMES)+j) = currAUXNAMES(j)
+        ENDIF
+      ENDDO
+    ENDIF
+    ALLOCATE( tempAUX(oldsize+NP,SIZE(tempAUXNAMES) ) )
+    tempAUX(:,:) = 0.d0
+    !Copy auxiliary properties from previous systems (only for atoms that were not deleted before)
+    k=0
+    DO j=1,SIZE(Q,1)
+      IF( NINT(Q(j,4))>0 ) THEN
+        k=k+1
+        n=SIZE(AUX,2)
+        tempAUX(k,1:n) = AUX(j,1:n)
+      ENDIF
+    ENDDO
+    !Copy aux.prop. from new system (old and new properties)
+    IF( ALLOCATED(currAUXNAMES) ) THEN
+      DO m=1,SIZE(tempAUXNAMES)  !loop on all aux.prop.
+        DO n=1,SIZE(currAUXNAMES)  !loop on all current aux.prop.
+          IF( tempAUXNAMES(m)==currAUXNAMES(n) ) THEN
+            !This aux.prop. exists in current sysem: copy values for all atoms
+            DO j=1,NP !loop on all new atoms
+              tempAUX(oldsize+j,m) = currAUX(j,n)
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDIF
+    !Add current system ID
+    DO j=1,NP
+      tempAUX(oldsize+j,sysID) = DBLE(i)
+    ENDDO
+    !We don't need currAUX nor newprop anymore
+    IF(ALLOCATED(currAUX)) DEALLOCATE(currAUX)
+    IF(ALLOCATED(currAUXNAMES)) DEALLOCATE(currAUXNAMES)
+    IF(ALLOCATED(newprop)) DEALLOCATE(newprop)
     !
+    !
+    !Now, delete previous arrays Q, T, AUX, resize them and write complete data set into them
     !Replace old Q with new R
     WRITE(msg,*)  "MODE MERGE: replacing old Q with new R"
     CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
@@ -323,9 +454,8 @@ DO i=1,SIZE(merge_files)
       nerr = nerr+1
       GOTO 1000
     ENDIF
-    !IF(ALLOCATED(Q)) DEALLOCATE(Q)
-    !ALLOCATE( Q( SIZE(R,1), SIZE(R,2) ) )
-    Q = R
+    Q(:,:) = R(:,:)
+    !
     !Shells: replace old T with new U
     IF(ALLOCATED(S)) THEN
       WRITE(msg,*)  "MODE MERGE: replacing old T with new U"
@@ -336,15 +466,40 @@ DO i=1,SIZE(merge_files)
         nerr = nerr+1
         GOTO 1000
       ENDIF
-      !IF(ALLOCATED(T)) DEALLOCATE(T)
-      !ALLOCATE( T( SIZE(U,1), SIZE(U,2) ) )
-      T = U
-      IF(ALLOCATED(U)) DEALLOCATE(U)
-      IF(ALLOCATED(S)) DEALLOCATE(S)
+      T(:,:) = U(:,:)
     ENDIF
-    IF(ALLOCATED(R)) DEALLOCATE(R)
-    !we don't need P anymore
+    !we don't need these arrays anymore
     IF(ALLOCATED(P)) DEALLOCATE(P)
+    IF(ALLOCATED(R)) DEALLOCATE(R)
+    IF(ALLOCATED(U)) DEALLOCATE(U)
+    IF(ALLOCATED(S)) DEALLOCATE(S)
+    !
+    !Auxiliary properties: replace old AUXNAMES with tempAUXNAMES
+    WRITE(msg,*)  "MODE MERGE: replacing old AUX with new AUX"
+    CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
+    IF( SIZE(AUXNAMES).NE.SIZE(tempAUXNAMES) ) THEN
+      CALL RESIZE_CHAR1( AUXNAMES , SIZE(tempAUXNAMES) , k )
+      IF( k.NE.0 ) THEN
+        CALL ATOMSK_MSG(818,(/"AUXNAMES"/),(/0.d0/))
+        nerr = nerr+1
+        GOTO 1000
+      ENDIF
+    ENDIF
+    AUXNAMES(:) = tempAUXNAMES(:)
+    !Auxiliary properties: replace old AUX with tempAUX
+    IF( SIZE(AUX,1).NE.SIZE(tempAUX,1) .OR. SIZE(AUX,2).NE.SIZE(tempAUX,2) ) THEN
+      CALL RESIZE_DBLEARRAY2( AUX , SIZE(tempAUX,1) , SIZE(tempAUX,2) , k )
+      IF( k.NE.0 ) THEN
+        CALL ATOMSK_MSG(818,(/"AUX"/),(/0.d0/))
+        nerr = nerr+1
+        GOTO 1000
+      ENDIF
+    ENDIF
+    AUX(:,:) = tempAUX(:,:)
+    !we don't need tempAUX anymore
+    IF(ALLOCATED(tempAUX)) DEALLOCATE(tempAUX)
+    IF(ALLOCATED(tempAUXNAMES)) DEALLOCATE(tempAUXNAMES)
+    !
     !
     !If comments exist, append them to the "comment" array
     IF( ALLOCATED(currcomment) .AND. SIZE(currcomment)>0 ) THEN
@@ -368,111 +523,22 @@ DO i=1,SIZE(merge_files)
       comment(:) = tempcomment(:)
       DEALLOCATE(tempcomment)
     ENDIF
+    IF(ALLOCATED(currcomment)) DEALLOCATE(currcomment)
     !
-    !Extend array AUX to fit the number of particles in Q
-    !NOTE: at this point AUX *must have been allocated* while reading first system,
-    !      so we know that there is at least 1 aux.prop. (sysID).
-    !For now all auxiliary properties of new atoms are assigned zero values.
-    !If current system #i has aux.prop. (in currAUX), they will be copied later
-    oldsize = SIZE(AUX,1)
-    WRITE(msg,*)  "MODE MERGE: resizing AUX"
-    CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
-    CALL RESIZE_DBLEARRAY2( AUX , SIZE(Q,1) , SIZE(AUXNAMES) , k )
-    IF( k.NE.0 ) THEN
-      CALL ATOMSK_MSG(818,(/"AUX"/),(/0.d0/))
-      nerr = nerr+1
-      GOTO 1000
-    ENDIF
-    !
-    !Add current system ID
-    DO j=1,NP
-      AUX(oldsize+j,sysID) = DBLE(i)
-    ENDDO
-    !
-    !If auxiliary properties were read from current file, merge them with existing ones
-    IF( ALLOCATED(currAUXNAMES) .AND. ALLOCATED(currAUX) ) THEN
-      !
-      IF( ALLOCATED(AUXNAMES) .AND. SIZE(AUXNAMES)>0 ) THEN
-        !Some auxiliary properties already existed
-        !Check if some property names already exist in AUXNAMES
-        DO j=1,SIZE(currAUXNAMES)
-          auxexists=.FALSE.
-          auxcol=0
-          k=0
-          DO WHILE ( k<=SIZE(AUXNAMES) .AND. auxcol==0 )
-            k=k+1
-            IF( TRIM(ADJUSTL(currAUXNAMES(j)))==TRIM(ADJUSTL(AUXNAMES(k))) ) THEN
-              auxexists=.TRUE.
-              auxcol=k
-            ENDIF
-          ENDDO
-          !
-          IF( auxexists .AND. auxcol>0 ) THEN
-            WRITE(msg,*) 'Property already exists: ', TRIM(ADJUSTL(currAUXNAMES(j)))
-            CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
-            !This property already has a column in AUX => complete it
-            DO k=1,SIZE(currAUX,1)
-              AUX(oldsize+k,auxcol) = currAUX(k,j)
-            ENDDO
-          ELSE
-            WRITE(msg,*) 'New property: ', TRIM(ADJUSTL(currAUXNAMES(j)))
-            CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
-            !This property does not exist in AUX yet => create a new column for it
-            auxcol = SIZE(AUXNAMES)+1
-            ALLOCATE(tempAUXNAMES(auxcol))
-            DO k=1,SIZE(AUXNAMES)
-              tempAUXNAMES(k) = AUXNAMES(k)
-            ENDDO
-            tempAUXNAMES(auxcol) = currAUXNAMES(j)
-            DEALLOCATE(AUXNAMES)
-            ALLOCATE( AUXNAMES( SIZE(tempAUXNAMES) ) )
-            AUXNAMES(:) = tempAUXNAMES(:)
-            DEALLOCATE(tempAUXNAMES)
-            !
-            ALLOCATE( tempAUX( SIZE(AUX,1) , SIZE(AUXNAMES) ) )
-            tempAUX(:,:) = 0.d0
-            DO k=1,SIZE(AUX,2)
-              tempAUX(:,k) = AUX(:,k)
-            ENDDO
-            DO k=1,SIZE(currAUX,1)
-              tempAUX(oldsize+k,auxcol) = currAUX(k,j)
-            ENDDO
-            DEALLOCATE(AUX)
-            ALLOCATE( AUX( SIZE(tempAUX,1),SIZE(tempAUX,2) ) )
-            AUX(:,:) = tempAUX(:,:)
-            DEALLOCATE(tempAUX)
-          ENDIF
-        ENDDO
-        !
-      ELSE
-        WRITE(msg,*) 'First system with auxiliary properties: allocating AUX'
-        CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
-        !No auxiliary property existed before, the current ones are the first ones
-        !=> define arrays and fill them
-        IF( ALLOCATED(AUXNAMES) ) DEALLOCATE(AUXNAMES)
-        IF( ALLOCATED(AUX) ) DEALLOCATE(AUX)
-        ALLOCATE( AUXNAMES(SIZE(currAUXNAMES)) )
-        AUXNAMES(:) = currAUXNAMES(:)
-        ALLOCATE( AUX( SIZE(Q,1),SIZE(currAUX,2) ) )
-        AUX(:,:) = 0.d0
-        DO k=1,SIZE(currAUX,1)
-          AUX(SIZE(AUX,1)-SIZE(currAUX,1)+k,:) = currAUX(k,:)
-        ENDDO
-      ENDIF  !endif AUXNAMES
-      !
-    ENDIF !endif currAUX
     !
   ENDIF !Endif i==1
   !
   IF( verbosity==4 ) THEN
-    WRITE(msg,*) "Finished treating file #", i, " , '", TRIM(ADJUSTL(merge_files(i))), "'"
-    CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
-    WRITE(msg,*) "   =  =  =  =  =  =  =  =  =  ="
+    WRITE(msg,*) "SIZE AUX : ", SIZE(AUX,1), SIZE(AUX,2)
     CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
 !     DO j=1,SIZE(AUX,1)
 !       WRITE(msg,*) AUX(j,:)
 !       CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
 !     ENDDO
+    WRITE(msg,*) "Finished treating file #", i, " , '", TRIM(ADJUSTL(merge_files(i))), "'"
+    CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
+    WRITE(msg,*) "   =  =  =  =  =  =  =  =  =  ="
+    CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
   ENDIF
   !
   Nfiles = Nfiles+1

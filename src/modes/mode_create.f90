@@ -1287,7 +1287,7 @@ END SELECT
 !
 300 CONTINUE
 IF( verbosity==4 ) THEN
-  WRITE(msg,*) "Lattice type:", TRIM(lattype)
+  WRITE(msg,*) "Lattice type: ", TRIM(lattype)
   CALL ATOMSK_MSG(999,(/msg/),(/0.d0/))
 ENDIF
 !

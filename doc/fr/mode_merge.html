@@ -15,18 +15,20 @@
 
 <h4>Syntaxe</h4>
 
-<p><code>atomsk --merge [stack &#60;x|y|z&#62;] [scale &#60;x|y|z|xy|xz|yz|xyz&#62;] &#60;N&#62; &#60;fichier1&#62;...&#60;fichierN&#62; &#60;fichiersortie&#62; [&#60;formats&#62;] [options]</code></p>
+<p><code>atomsk --merge [stack &#60;x|y|z&#62;] [scale &#60;x|y|z|xy|xz|yz|xyz&#62;] [embed] &#60;N&#62; &#60;fichier1&#62;...&#60;fichierN&#62; &#60;fichiersortie&#62; [&#60;formats&#62;] [options]</code></p>
 
 
 <h4>Description</h4>
 
-<p>Ce mode permet de joindre plusieurs systèmes en un seul, soit en réunissant les atomes des différents systèmes dans la même boîte, soit en juxtaposant les systèmes suivant une direction donnée. Le résultat est écrit dans le &#60;fichiersortie&#62;, aux &#60;formats&#62; donnés.</p>
+<p>Ce mode permet de joindre plusieurs systèmes en un seul, soit en réunissant les atomes des différents systèmes dans la même boîte, soit en empilant les systèmes suivant une direction donnée. Le résultat est écrit dans le &#60;fichiersortie&#62;, aux &#60;formats&#62; donnés.</p>
 
 <p>L'entier &#60;N&#62; indique combien de systèmes seront joints. Il est obligatoire, et doit être suivi du bon nombre de fichiers d'entrée, de &#60;fichier1&#62; à &#60;fichierN&#62;.</p>
 
 <p>Le mot-clé "stack" est optionnel. Il peut être utilisé pour indiquer la direction cartésienne (x, y ou z) suivant laquelle les systèmes seront empilés. Suivant cette direction, la boîte finale aura une taille égale à la somme des tailles de tous les systèmes empilés. Si ce mot-clé est omis, alors tous les atomes sont réunis dans la même boîte, celle du premier système de la liste (c'est-à-dire du &#60;fichier1&#62;).</p>
 
-<p>Le mot-clé "scale" est aussi optionnel. S'il est utilisé, alors les systèmes sont déformés le long de la ou de direction(s) donnée(s), de façon à égaler les dimensions du premier système. La direction donnée peut être&nbsp;: 'x', 'y', 'z' (les systèmes sont déformés seulement dans une direction), 'xy', 'xz', 'yz' (les systèmes sont déformés suivant les deux directions données), ou 'xyz' (les systèmes sont déformés pour atteindre la même taille que le premier système dans les trois dimensions de l'espace).</p>
+<p>Le mot-clé "scale" est optionnel. S'il est utilisé, alors les systèmes sont déformés le long de la ou de direction(s) donnée(s), de façon à égaler les dimensions du premier système. La direction donnée peut être&nbsp;: 'x', 'y', 'z' (les systèmes sont déformés seulement dans une direction), 'xy', 'xz', 'yz' (les systèmes sont déformés suivant les deux directions données), ou 'xyz' (les systèmes sont déformés pour atteindre la même taille que le premier système dans les trois dimensions de l'espace).</p>
+
+<p>Le mot-clé "embed" est optionnel. S'il est utilisé, alors à chaque fois qu'un nouveau système est ajouté, les atomes des systèmes précédents sont supprimés s'ils sont trop près des nouveaux atomes. Cela peut être utilisé pour introduire des inclusions dans un système pré-existant.</p>
 
 <p>Attention : Atomsk n'ajuste pas les positions atomiques, et ne trouve pas "automagiquement" les interfaces optimales ni quoi que ce soit de ce genre. Il appartient à l'utilisateur de vérifier les orientations cristallographiques et les géométries de ses systèmes avant de les joindre. Pour rapidement redéfinir les vecteurs de boîte après avoir joint des systèmes il est possible d'utiliser l'<a href="./option_rebox.html">option <code>-rebox</code></a>.</p>
 
