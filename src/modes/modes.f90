@@ -18,7 +18,7 @@ MODULE modes
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 02 Dec. 2026                                     *
+!* Last modification: P. Hirel - 14 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -91,7 +91,7 @@ CHARACTER(LEN=*),DIMENSION(5),INTENT(IN):: pfiles !pfiles(1)=file1
                                                   !pfiles(3)=filefirst
                                                   !pfiles(4)=filesecond
                                                   !pfiles(5)=listfile
-CHARACTER(LEN=1):: axis !an axis: x, y or z
+CHARACTER(LEN=2):: axis !an axis: x, y or z
 CHARACTER(LEN=2):: Pspecies  !species forming polyhedra (mode EDM)
 CHARACTER(LEN=2):: species
 CHARACTER(LEN=5):: outfileformat
@@ -361,7 +361,7 @@ CASE('merge')
   CALL ATOMSK_MSG(999,(/TRIM(msg)/),(/0.d0/))
   !
   !Merge all files (axis=merge_stack; test=merge_match)
-  CALL MERGE_XYZ(merge_files(:),axis,test(1:3),merge_embed,options_array,outputfile,outfileformats)
+  CALL MERGE_XYZ(merge_files(:),axis(1:1),test(1:3),merge_embed,options_array,outputfile,outfileformats)
 !
 !
 !

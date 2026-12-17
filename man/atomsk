@@ -8,7 +8,7 @@ Atomsk - Atom/Molecule/Material Software Kit
 
 .B atomsk <inputfile> [options] <outputfile>
 
-.B atomsk --mode <parameters> [-options] [formats]
+.B atomsk --mode <parameters> [options] [formats]
 
 .SH AVAILABILITY
 Atomsk is designed to run in UNIX/Linux and Microsoft(R) Windows(R) environments.
@@ -54,7 +54,7 @@ Converts a list of files.
 Computes a local symmetry parameter for each atom.
 .TP
 .B --merge, -M
-Merges several systems into one.
+Merges or stacks several systems into one.
 .TP
 .B --nye
 Computes the Nye tensor.
@@ -138,8 +138,8 @@ Applies a mirror plane normal to the <direction> at distance <d> from origin.
 .B -options <file>
 Reads a list of options from a file, and apply these options to the system.
 .TP
-.B -orient <Hx> <Hy> <Hz> <H'x> <H'y> <H'z>
-Changes the crystallographic orientation of the system.
+.B -orient <Hx> <Hy> <Hz>
+Changes the cell to the specified crystallographic orientation.
 .TP
 .B -orthogonal-cell
 Finds a suitable equivalent orthogonal cell.
@@ -170,7 +170,9 @@ Removes the shells from ions with the given species, or all ions.
 .B -rotate [hkl] <angle>
 .TP
 .B -rotate [com] vx vy vz <angle>
-Rotates the system around an <axis>.
+.TP
+.B -rotate [com] <Hx> <Hy> <Hz> <H'x> <H'y> <H'z>
+Rotates the system around an axis, or from a crystal orientation to another.
 .TP
 .B -roundoff <property> <threshold>
 Rounds off the values of the <property>.
@@ -444,12 +446,15 @@ This will create a unit cell of fcc aluminium and output the result in "aluminiu
 .TP
 .B atomsk --difference initial.cfg final.xsf
 This will compute the displacement vectors between the atomic systems described in "initial.cfg" and "final.xsf".
+.TP
+.B atomsk --merge stack Z 2 system1.cfg system2.cfg final.cfg
+This will stack two systems along Z and write the result in "final.cfg".
 
 
 .SH SEE ALSO
 .TP
 This man page only summarizes the capabilities of Atomsk. A more complete documentation in html format is provided with the program and available at:
-http://atomsk.univ-lille.fr/
+https://atomsk.univ-lille.fr/
 
 
 .SH AUTHOR

@@ -16,7 +16,7 @@ MODULE mode_density
 !*     Université de Lille, Sciences et Technologies                              *
 !*     UMR CNRS 8207, UMET - C6, F-59655 Villeneuve D'Ascq, France                *
 !*     pierre.hirel@univ-lille.fr                                                 *
-!* Last modification: P. Hirel - 16 April 2024                                    *
+!* Last modification: P. Hirel - 14 Dec. 2026                                     *
 !**********************************************************************************
 !* This program is free software: you can redistribute it and/or modify           *
 !* it under the terms of the GNU General Public License as published by           *
@@ -50,7 +50,7 @@ SUBROUTINE DENSITY_XYZ(inputfile,options_array,property,den_type,axis,Sigma,pref
 !
 !
 IMPLICIT NONE
-CHARACTER(LEN=1),INTENT(IN):: axis  !density will be computed along this axis (if den_type=1)
+CHARACTER(LEN=2),INTENT(IN):: axis  !density will be computed along this axis (if den_type=1)
                                     !or in the plane normal to this axis (if den_type=2)
                                     !or in the volume (if den_type=3) (default)
 CHARACTER(LEN=128),INTENT(IN):: property !name of the property whose density will be calculated
@@ -197,32 +197,32 @@ IF(nerr>0) GOTO 1000
 ! Define axes
 IF( den_type==1 ) THEN
   !density will be computed along the direction a1
-  SELECT CASE(axis)
-  CASE("x","X")
+  SELECT CASE(StrDnCase(axis))
+  CASE("x")
     a1=1
     a2=2
     a3=3
-  CASE("y","Y")
+  CASE("y")
     a1=2
     a2=3
     a3=1
-  CASE("z","Z")
+  CASE("z")
     a1=3
     a2=1
     a3=2
   END SELECT
 ELSEIF( den_type==2 ) THEN
   !density will be computed in the plane (a1,a2) normal to a3
-  SELECT CASE(axis)
-  CASE("x","X")
+  SELECT CASE(StrDnCase(axis))
+  CASE("x","yz","zy")
     a1=2
     a2=3
     a3=1
-  CASE("y","Y")
+  CASE("y","xz","zx")
     a1=3
     a2=1
     a3=2
-  CASE("z","Z")
+  CASE("z","xy","yx")
     a1=1
     a2=2
     a3=3
