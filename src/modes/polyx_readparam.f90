@@ -510,7 +510,7 @@ DO
           n = 3*(i-1) + 2
           o = 3*(i-1) + 3
           randarray(m) = randarray(m)*2.d0*pi - pi
-          randarray(n) = DACOS(2.d0*randarray(n) - 1.d0)
+          randarray(n) = DASIN(2.d0*randarray(n) - 1.d0)
           randarray(o) = randarray(o)*2.d0*pi - pi
         ENDDO
       ENDIF
@@ -687,7 +687,7 @@ DO
         IF( twodim>0 ) THEN
           randarray(:) = randarray(:)*2.d0*pi - pi
         ELSE
-          DO i=1,Nnodes
+          DO i=1,SIZE(vnodes,1)
             m = 3*(i-1) + 1
             n = 3*(i-1) + 2
             randarray(m) = randarray(m)*2.d0*pi - pi
